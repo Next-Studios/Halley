@@ -64,9 +64,40 @@ After pulling these changes, run them in this order with `MainScene` open:
 
 Trails live in `TrailCatalog.cs` (code, append only). Each one is a look layered on one of the five comet prefabs: a gradient ribbon, a core glow, optional sparkles, and recoloured particles (`TrailStyle`). The original five now have ribbons and glows. The new ones are Aurora (1,200), Plasma (2,000), Gold rush (2,600), Void (3,200) and Rainbow (4,000). The shop previews the selected trail live (`TrailShowcase`).
 
+## Rendering (URP)
+
+The project is moving off the deprecated Built-in Render Pipeline. URP 17.6 is in `Packages/manifest.json`. Run **Halley > Rendering > Switch to URP** once. It:
+
+- creates `Assets/Settings/Rendering/HalleyURP` and assigns it in Graphics and every Quality level
+- converts the 13 project materials to URP Unlit or URP Particles/Unlit, keeping texture, tint and offset
+- swaps out the built-in default particle material
+- sets up the camera for URP
+- writes the additive and soft-alpha materials that trails and effects load from `Resources/Halley/Rendering`
+
+Report: `Logs/HalleyURP.txt`.
+
+On URP each level gets post-processing (`LevelPostFx`, tuned per level under **Post-processing**): bloom tinted by the level's accent colour, neutral tonemapping, colour grading, vignette, and optional chromatic aberration and film grain. The menu blur is a depth-of-field volume. The old `BlurOptimized` image effect does nothing on URP.
+
+## Trail abilities
+
+| Trail | Ability |
+|---|---|
+| Simple | 50% longer grace window |
+| Color spark | +15% coins |
+| Line spark | Bigger near-miss zone, +1 point each |
+| Aurora | Power-ups fly to you |
+| Stars | Power-ups appear twice as often |
+| Fire | Survive one crash every run |
+| Plasma | Power-ups last 50% longer |
+| Gold rush | +40% coins |
+| Void | Gaps are 10% wider |
+| Rainbow | +25% coins, more power-ups, magnet |
+
+Each trail is drawn as three additive soft-edged ribbons (glow, body, white-hot core), a head flare and sparkles. On top of that comes a signature effect: confetti, twinkle, speed streaks, embers, aurora strands, electric arcs, glints, void swirl, or prism. See `TrailStyle.cs`.
+
 ## Level looks
 
-Every level gets three extras on top of its art (`LevelAmbience`). Each is tuned per level under **Ambience** in its `LevelDefinition`:
+Every level gets three extras on top of its art (`LevelAmbience`). Each level also has a signature extra (`LevelExtras`): drifting colour lights (World of Color), rising embers (Hell), layered snowfall (Iceland), twinkling and shooting stars (Deep Space), and music-reactive glow (Neon Hive). Each is tuned per level under **Ambience** in its `LevelDefinition`:
 
 - a tinted vignette
 - out-of-focus lights that drift by in parallax

@@ -39,6 +39,24 @@ public class LevelDefinition : ScriptableObject
     [Tooltip("Soft out-of-focus lights drifting behind the bars.")]
     [Range(0f, 2f)] public float Bokeh = 1f;
 
+    [Header("Post-processing (URP)")]
+    [Tooltip("Glow around bright things: bars, comet, sparks.")]
+    [Range(0f, 3f)] public float Bloom = 0.9f;
+    [Tooltip("Brightness above which things glow. Raise it on bright levels.")]
+    [Range(0.3f, 2f)] public float BloomThreshold = 0.85f;
+    [Range(-50f, 50f)] public float Saturation = 10f;
+    [Range(-50f, 50f)] public float Contrast = 8f;
+    [Tooltip("Colour fringing at the screen edges.")]
+    [Range(0f, 1f)] public float ChromaticAberration;
+    [Range(0f, 1f)] public float FilmGrain;
+    [Tooltip("Per-level extras: Embers (Hell), Snow (Iceland), Stars (Deep Space), Pulse (Neon Hive), Prism (World of Color).")]
+    public AmbienceStyle Extras = AmbienceStyle.None;
+    [Tooltip("Set by Halley > Build Levels when it applies its look presets; bump to re-apply.")]
+    [HideInInspector] public int LookVersion;
+
     [Header("Rules")]
     public LevelRules Rules = new LevelRules();
 }
+
+/// <summary>Signature effect layered on a level (LevelAmbience).</summary>
+public enum AmbienceStyle { None, Prism, Embers, Snow, Stars, Pulse }

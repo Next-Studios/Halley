@@ -132,7 +132,8 @@ public class HalleyGameBridge
 
     public void SetBlur(bool on)
     {
-        if (CameraBlur != null) CameraBlur.enabled = on;
+        LevelPostFx.SetMenuBlur(on);   // URP
+        if (CameraBlur != null && !LevelPostFx.UrpActive) CameraBlur.enabled = on;   // Built-in
     }
 
     private TrailShowcase _showcase;

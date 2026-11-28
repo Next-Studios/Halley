@@ -13,6 +13,7 @@ public class LevelAmbience : MonoBehaviour
 
     private ScreenAndCamera _camera;
     private ParticleSystem _bokeh;
+    private LevelExtras _extras;
 
     private static Sprite _vignette;
 
@@ -33,7 +34,8 @@ public class LevelAmbience : MonoBehaviour
         float w = h * camera.aspect;
         Color accent = def.AccentColor;
 
-        if (def.Vignette > 0f)
+        // On URP the post-processing vignette (LevelPostFx) is smoother; this sprite one is the Built-in fallback.
+        if (def.Vignette > 0f && !LevelPostFx.UrpActive)
         {
             Color edge = Color.Lerp(new Color(0.01f, 0.02f, 0.06f), accent * 0.35f, 0.35f);
             edge.a = def.Vignette * (def.BrightBackground ? 0.8f : 1f);
@@ -43,6 +45,7 @@ public class LevelAmbience : MonoBehaviour
         }
 
         if (def.Bokeh > 0f) _bokeh = CreateBokeh(w, h, accent, def.Bokeh, def.BrightBackground);
+        _extras = LevelExtras.Create(transform, def, w, h);
     }
 
     private ParticleSystem CreateBokeh(float w, float h, Color accent, float amount, bool bright)
@@ -90,7 +93,9 @@ public class LevelAmbience : MonoBehaviour
 
         var renderer = go.GetComponent<ParticleSystemRenderer>();
         Shader shader = Shader.Find("Sprites/Default");
-        if (shader != null) renderer.sharedMaterial = new Material(shader) { mainTexture = PickupArt.Disc.texture };
+        Material bokehMat = bright ? FxMaterials.Alpha(PickupArt.Disc.texture) : FxMaterials.Additive(PickupArt.Disc.texture);
+        if (bokehMat != null) renderer.sharedMaterial = bokehMat;
+        else if (shader != null) renderer.sharedMaterial = new Material(shader) { mainTexture = PickupArt.Disc.texture };
         renderer.sortingOrder = -6;
         ps.Play();
         return ps;
@@ -98,9 +103,10 @@ public class LevelAmbience : MonoBehaviour
 
     private void Update()
     {
+        float speed = _camera != null ? _camera.CurrentSpeed : 0f;
+        if (_extras != null) _extras.Tick(speed);
         if (_bokeh == null) return;
         // The lights fall at about a third of the bars' speed: they read as far away.
-        float speed = _camera != null ? _camera.CurrentSpeed : 0f;
         ParticleSystem.MainModule main = _bokeh.main;
         main.simulationSpeed = 0.25f + 0.35f * speed;
     }

@@ -76,6 +76,9 @@ public static class HalleyLevelBuilder
                 "Neon Hive Block", "Neon Hive Background", "Neon Hive Embers", "Assets/Audio/Musics/Bizz.mp3", "Neon Hive Poster"),
         };
 
+        Section("Looks");
+        for (int i = 0; i < defs.Count; i++) ApplyLook(defs[i], i);
+
         Section("Catalog");
         LevelCatalog catalog = AssetDatabase.LoadAssetAtPath<LevelCatalog>(CatalogPath);
         if (catalog == null)
@@ -166,6 +169,34 @@ public static class HalleyLevelBuilder
         Fill(ref def.Poster, AssetDatabase.LoadAssetAtPath<Sprite>(GeneratedFolder + "/" + poster + ".png"), "poster");
         EditorUtility.SetDirty(def);
         return def;
+    }
+
+    // ---- Looks: post-processing and extras, applied once (LookVersion) so later tuning sticks ----
+
+    private const int LookVersion = 1;
+
+    private static void ApplyLook(LevelDefinition def, int index)
+    {
+        if (def == null || def.LookVersion >= LookVersion) { Line("  kept look: " + (def != null ? def.DisplayName : "?")); return; }
+        switch (index)
+        {
+            case 0: Look(def, AmbienceStyle.Prism, 1.0f, 0.8f, 15f, 10f, 0.5f, 0.55f, 1f, 0f, 0f); break;
+            case 1: Look(def, AmbienceStyle.Embers, 1.3f, 0.75f, 12f, 14f, 0.6f, 0.6f, 0.8f, 0.05f, 0.1f); break;
+            case 2: Look(def, AmbienceStyle.Snow, 0.45f, 1.1f, 5f, 6f, 0.35f, 0.45f, 0.6f, 0f, 0f); break;
+            case 3: Look(def, AmbienceStyle.Stars, 1.2f, 0.8f, 15f, 10f, 0.55f, 0.5f, 0.9f, 0f, 0.12f); break;
+            case 4: Look(def, AmbienceStyle.Pulse, 1.5f, 0.7f, 20f, 12f, 0.6f, 0.6f, 1f, 0.2f, 0f); break;
+            default: return;
+        }
+        def.LookVersion = LookVersion;
+        EditorUtility.SetDirty(def);
+        Line("  look preset: " + def.DisplayName + " (" + def.Extras + ")");
+    }
+
+    private static void Look(LevelDefinition d, AmbienceStyle extras, float bloom, float threshold, float saturation, float contrast,
+                             float vignette, float barGlow, float bokeh, float chroma, float grain)
+    {
+        d.Extras = extras; d.Bloom = bloom; d.BloomThreshold = threshold; d.Saturation = saturation; d.Contrast = contrast;
+        d.Vignette = vignette; d.BarGlow = barGlow; d.Bokeh = bokeh; d.ChromaticAberration = chroma; d.FilmGrain = grain;
     }
 
     // ---- Rules: see the table in the README -------------------------------------------
