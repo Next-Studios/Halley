@@ -20,6 +20,9 @@ public class AD : MonoBehaviour {
     private TapsellAd adID = null;
     private bool created = false;
 
+    /// <summary>True when a rewarded video is loaded and ShowAd() will play it.</summary>
+    public bool IsReady { get { return adID != null; } }
+
     void Start () {
 
         Tapsell.SetRewardListener((TapsellAdFinishedResult result) =>

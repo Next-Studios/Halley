@@ -52,7 +52,7 @@ public class LevelBuy : MonoBehaviour {
 		}
 		else if (_coin < _prize && Dialogbool == true && buying == true) {
 			BuyPanel.SetActive (false);
-			Dialog.text = "you don't have enough money";
+			Dialog.text = "Not enough coins";
 			StartCoroutine (NoMoney ());
 			Dialogbool = false;
 			buying = false;
@@ -75,13 +75,13 @@ public class LevelBuy : MonoBehaviour {
 	{
 		yestobuy = true;
 		BuyPanel.SetActive (false);
-		Dialog.text = "you buy it!";
+		Dialog.text = "Purchased!";
 		StartCoroutine (NoMoney ());
 	}
 
 	IEnumerator NoMoney()
 	{
-		yield return new WaitForSeconds (0.5f);
+		yield return new WaitForSeconds (1.8f);
 		Dialog.text = "";
 
 	}

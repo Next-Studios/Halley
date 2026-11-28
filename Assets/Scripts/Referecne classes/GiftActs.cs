@@ -106,10 +106,10 @@ public class GiftActs : MonoBehaviour
                 col[i].enabled = false;
             }
         }
-        print(cam.gameObject.GetComponent<Rigidbody2D>().velocity.y);
+        print(cam.gameObject.GetComponent<Rigidbody2D>().linearVelocity.y);
         //cam.gameObject.GetComponent<Rigidbody2D>().velocity = new Vector2(0, cam.gameObject.GetComponent<Rigidbody2D>().velocity.y + this.Velocity);
         cam.ChangeSpeed(this.Velocity);
-        print(cam.gameObject.GetComponent<Rigidbody2D>().velocity.y);
+        print(cam.gameObject.GetComponent<Rigidbody2D>().linearVelocity.y);
     }
     /// <summary>
     /// Ends work of InfiniteDash.

@@ -45,7 +45,7 @@ public class Blocks : MonoBehaviour {
     {
         if (MovableBlock && Player.State != Player.GameStatus.Stop)
         {
-            rigid.velocity = new Vector2(velocity, 0);
+            rigid.linearVelocity = new Vector2(velocity, 0);
             if (transform.position.x <= SCREEN_LEFT)
             {
                 velocity = Speed;
@@ -58,7 +58,7 @@ public class Blocks : MonoBehaviour {
         else
         {
             velocity = 0;
-            rigid.velocity = new Vector2(velocity, 0);
+            rigid.linearVelocity = new Vector2(velocity, 0);
         }
     }
 

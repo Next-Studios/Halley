@@ -31,11 +31,11 @@ public class ScreenAndCamera : MonoBehaviour
                 offset = new Vector2(0, TextureSpeed * Time.time);
                 timer = Time.time - startTime;
                 //rigid.velocity = new Vector2(0, Acceleration * Mathf.Log10(Time.time) + StartForce);
-                rigid.velocity = new Vector2(0, Acceleration * Mathf.Pow(timer, 0.5f) + StartSpeed);
+                rigid.linearVelocity = new Vector2(0, Acceleration * Mathf.Pow(timer, 0.5f) + StartSpeed);
                 texture.material.mainTextureOffset = offset;
                 break;
             case Player.GameStatus.Stop:
-                rigid.velocity = new Vector2(0, 0);
+                rigid.linearVelocity = new Vector2(0, 0);
                 break;
             case Player.GameStatus.Start:
                 startTime = Time.time;

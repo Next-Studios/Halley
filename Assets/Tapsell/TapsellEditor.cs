@@ -14,13 +14,22 @@ namespace TapsellSDK.Editor {
 		static TapsellEditor ()
 		{
 			loadRequiredAssets ();
-			WWW wwwUpdate = new WWW("http://api.tapsell.ir/v2/sdks/unity/versions/latest");
-			TapsellContinuationManager.StartCoroutine (CheckTapsellUpdate (wwwUpdate), () => wwwUpdate.isDone);
+			// Unity 6 blocks plain-HTTP requests, so use HTTPS. The update check is optional:
+			// never let a network failure throw from this static constructor.
+			try {
+				WWW wwwUpdate = new WWW("https://api.tapsell.ir/v2/sdks/unity/versions/latest");
+				TapsellContinuationManager.StartCoroutine (CheckTapsellUpdate (wwwUpdate), () => wwwUpdate.isDone);
+			} catch (System.Exception e) {
+				Debug.LogWarning ("Tapsell update check skipped: " + e.Message);
+			}
 		}
 
 		static IEnumerator CheckTapsellUpdate (WWW wwwUpdate)
 		{
 			yield return wwwUpdate;
+			if (!string.IsNullOrEmpty (wwwUpdate.error)) {
+				yield break;
+			}
 			JSONNode node = JSONNode.Parse (wwwUpdate.text);
 			string latestVersion = null;
 
