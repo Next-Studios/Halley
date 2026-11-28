@@ -15,7 +15,8 @@
     "precompiledReferences": [],
     "autoReferenced": false,
     "defineConstraints": [
-        "HALLEY_URP"
+        "HALLEY_URP",
+        "HALLEY_URP_ENABLED"
     ],
     "versionDefines": [
         {
