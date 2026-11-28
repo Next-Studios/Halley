@@ -1,20 +1,26 @@
 using UnityEngine;
 
 /// <summary>
-/// A collectible floating in a gap. Shield absorbs the next hit; Double
-/// coins doubles coin gains for a number of rows. Built in code (no prefab):
-/// a sprite, a trigger collider and this component, parented to its row so
-/// it moves with sliding rows.
+/// A collectible floating in a gap. Shield absorbs one hit while it lasts;
+/// Double coins doubles coin gains for a number of rows. Durations come
+/// from the store upgrades (PowerUps). Built in code (no prefab) and
+/// parented to its row so it moves with sliding rows.
+///
+/// Look: soft glow, a dashed ring turning around a painted emblem, three
+/// orbiting sparkles, a gentle bob; it pops when collected.
 /// </summary>
 public class Pickup : MonoBehaviour
 {
     public PickupKind Kind;
 
-    private const float WorldSize = 0.55f;
-    private SpriteRenderer _sprite;
-    private Vector3 _baseScale;
+    private const float WorldSize = 0.62f;
+    private const float PopTime = 0.28f;
+
+    private Transform _visual, _ring, _orbit;
+    private SpriteRenderer _glow, _emblem, _ringSprite;
+    private SpriteRenderer[] _sparkles;
     private float _seed;
-    private bool _taken;
+    private float _popTimer = -1f;
 
     public static Pickup Spawn(PickupKind kind, Transform row)
     {
@@ -29,113 +35,99 @@ public class Pickup : MonoBehaviour
             WorldSize / Mathf.Max(0.0001f, Mathf.Abs(rowScale.y)),
             1f);
 
-        var sprite = go.AddComponent<SpriteRenderer>();
-        sprite.sprite = kind == PickupKind.Shield ? PickupArt.Shield : PickupArt.Coin;
-        sprite.color = kind == PickupKind.Shield ? PickupArt.ShieldColor : PickupArt.CoinColor;
-        sprite.sortingOrder = 50;
-
         var col = go.AddComponent<CircleCollider2D>();
         col.isTrigger = true;
-        col.radius = 0.5f;
+        col.radius = 0.55f;
 
         var pickup = go.AddComponent<Pickup>();
         pickup.Kind = kind;
+        pickup.Build();
         return pickup;
+    }
+
+    private void Build()
+    {
+        Color tint = Kind == PickupKind.Shield ? PickupArt.ShieldColor : PickupArt.CoinColor;
+        _visual = new GameObject("Visual").transform;
+        _visual.SetParent(transform, false);
+
+        _glow = PickupArt.Layer(_visual, "Glow", PickupArt.Glow, new Color(tint.r, tint.g, tint.b, 0.55f), 2.4f, 48);
+        _ringSprite = PickupArt.Layer(_visual, "Ring", PickupArt.DashRing, new Color(tint.r, tint.g, tint.b, 0.9f), 1.35f, 49);
+        _ring = _ringSprite.transform;
+        _emblem = PickupArt.Layer(_visual, "Emblem", Kind == PickupKind.Shield ? PickupArt.ShieldEmblem : PickupArt.CoinEmblem, Color.white, 1f, 50);
+
+        _orbit = new GameObject("Orbit").transform;
+        _orbit.SetParent(_visual, false);
+        _sparkles = new SpriteRenderer[3];
+        for (int i = 0; i < _sparkles.Length; i++)
+        {
+            _sparkles[i] = PickupArt.Layer(_orbit, "Sparkle", PickupArt.Sparkle, Color.Lerp(tint, Color.white, 0.6f), 0.28f, 51);
+            float a = i * Mathf.PI * 2f / _sparkles.Length;
+            _sparkles[i].transform.localPosition = new Vector3(Mathf.Cos(a) * 0.82f, Mathf.Sin(a) * 0.82f, 0f);
+        }
     }
 
     private void Awake()
     {
-        _sprite = GetComponent<SpriteRenderer>();
         _seed = Random.value * 10f;
-    }
-
-    private void Start()
-    {
-        _baseScale = transform.localScale;
     }
 
     private void Update()
     {
-        if (_taken) return;
-        float pulse = 1f + 0.08f * Mathf.Sin((Time.time + _seed) * 6f);
-        transform.localScale = _baseScale * pulse;
+        if (_visual == null) return;
+        float t = Time.time + _seed;
+
+        if (_popTimer >= 0f)
+        {
+            _popTimer += Time.deltaTime;
+            float k = Mathf.Clamp01(_popTimer / PopTime);
+            float s = 1f + 1.2f * (1f - (1f - k) * (1f - k));
+            _visual.localScale = new Vector3(s, s, 1f);
+            float a = 1f - k;
+            Fade(_glow, 0.55f * a); Fade(_ringSprite, 0.9f * a); Fade(_emblem, a);
+            foreach (SpriteRenderer sp in _sparkles) Fade(sp, a);
+            if (k >= 1f) Destroy(gameObject);
+            return;
+        }
+
+        _visual.localPosition = new Vector3(0f, 0.08f * Mathf.Sin(t * 3f), 0f);
+        float breathe = 1f + 0.06f * Mathf.Sin(t * 6f);
+        _visual.localScale = new Vector3(breathe, breathe, 1f);
+        _ring.localRotation = Quaternion.Euler(0f, 0f, -t * 90f);
+        _orbit.localRotation = Quaternion.Euler(0f, 0f, t * 140f);
+        _emblem.transform.localRotation = Quaternion.Euler(0f, 0f, 8f * Mathf.Sin(t * 2.2f));
+        Fade(_glow, 0.4f + 0.2f * Mathf.Sin(t * 4f));
+        for (int i = 0; i < _sparkles.Length; i++)
+        {
+            float tw = 0.5f + 0.5f * Mathf.Sin(t * 9f + i * 2.1f);
+            _sparkles[i].transform.localScale = Vector3.one * (0.18f + 0.16f * tw);
+        }
     }
 
     public void Collect()
     {
-        if (_taken) return;
-        _taken = true;
-        if (Kind == PickupKind.Shield) Run.HasShield = true;
+        if (_popTimer >= 0f) return;
+        _popTimer = 0f;
+        if (Kind == PickupKind.Shield)
+        {
+            Run.ShieldDuration = PowerUps.ShieldSeconds();
+            Run.ShieldTimeLeft = Run.ShieldDuration;
+        }
         else
         {
-            LevelCatalog c = LevelCatalog.Instance;
-            Run.DoubleCoinPassesLeft = c != null ? c.DoubleCoinPasses : 10;
+            Run.DoubleCoinPassesTotal = PowerUps.DoubleCoinRows();
+            Run.DoubleCoinPassesLeft = Run.DoubleCoinPassesTotal;
         }
         GameEvents.RaisePickedUp(Kind);
-        foreach (Collider2D col in GetComponents<Collider2D>()) col.enabled = false;
-        if (_sprite != null) _sprite.enabled = false;
-        Destroy(gameObject);
-    }
-}
-
-/// <summary>Sprites for pickups and the shield halo, drawn once at runtime.</summary>
-public static class PickupArt
-{
-    public static readonly Color ShieldColor = new Color(0.43f, 0.91f, 0.95f, 1f);
-    public static readonly Color CoinColor = new Color(1f, 0.79f, 0.29f, 1f);
-
-    private static Sprite _shield, _coin, _halo;
-
-    public static Sprite Shield { get { return _shield != null ? _shield : (_shield = Draw(128, 0.30f, 0.46f, true)); } }
-    public static Sprite Coin { get { return _coin != null ? _coin : (_coin = Draw(128, 0f, 0.46f, false)); } }
-    public static Sprite Halo { get { return _halo != null ? _halo : (_halo = Draw(128, 0.40f, 0.48f, true)); } }
-
-    /// <summary>A ring around the comet while a shield is active. Hidden until needed.</summary>
-    public static GameObject CreateHalo(Transform comet)
-    {
-        var go = new GameObject("ShieldHalo");
-        go.transform.SetParent(comet, false);
-        go.transform.localPosition = new Vector3(0f, 0f, -0.1f);
-        var r = go.AddComponent<SpriteRenderer>();
-        r.sprite = Halo;
-        r.color = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, 0.85f);
-        r.sortingOrder = 60;
-        go.SetActive(false);
-        return go;
+        foreach (Collider2D c in GetComponents<Collider2D>()) c.enabled = false;
+        transform.SetParent(null, true);   // the pop shouldn't be squashed by the row
     }
 
-    /// <summary>Size the halo to about 1.1 world units, whatever the comet's current scale.</summary>
-    public static void FitHalo(GameObject halo, Transform comet)
+    private static void Fade(SpriteRenderer r, float a)
     {
-        Vector3 s = comet.lossyScale;
-        if (Mathf.Abs(s.x) < 0.01f || Mathf.Abs(s.y) < 0.01f) return;
-        const float size = 1.1f;
-        halo.transform.localScale = new Vector3(size / Mathf.Abs(s.x), size / Mathf.Abs(s.y), 1f);
-    }
-
-    /// <summary>Antialiased disc (inner = 0) or ring, radii as a fraction of the texture size.</summary>
-    private static Sprite Draw(int size, float inner, float outer, bool glow)
-    {
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        tex.wrapMode = TextureWrapMode.Clamp;
-        tex.filterMode = FilterMode.Bilinear;
-        var pixels = new Color32[size * size];
-        float aa = 1.5f / size;
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float dx = (x + 0.5f) / size - 0.5f, dy = (y + 0.5f) / size - 0.5f;
-                float d = Mathf.Sqrt(dx * dx + dy * dy);
-                float a = Mathf.Clamp01((outer - d) / aa);
-                if (inner > 0f) a *= Mathf.Clamp01((d - inner) / aa);
-                if (glow) a = Mathf.Max(a, 0.35f * Mathf.Clamp01(1f - Mathf.Abs(d - (inner + outer) * 0.5f) / 0.08f) * (d < 0.5f ? 1f : 0f));
-                if (inner <= 0f) a *= 0.75f + 0.25f * Mathf.Clamp01((0.30f - Mathf.Abs(d - 0.30f)) * 8f);
-                pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
-            }
-        }
-        tex.SetPixels32(pixels);
-        tex.Apply(false, true);
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        if (r == null) return;
+        Color c = r.color;
+        c.a = Mathf.Clamp01(a);
+        r.color = c;
     }
 }

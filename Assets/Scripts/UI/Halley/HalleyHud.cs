@@ -24,6 +24,8 @@ public class HalleyHud : MonoBehaviour
     [Header("Callouts and status")]
     public TMPro.TextMeshProUGUI CalloutLabel;
     public TMPro.TextMeshProUGUI StatusLabel;
+    public HalleyPowerUpChip ShieldChip;
+    public HalleyPowerUpChip CoinChip;
     public UnityEngine.UI.Image Flash;
 
     [Header("Hold to start")]
@@ -95,6 +97,21 @@ public class HalleyHud : MonoBehaviour
         if (HomeButton != null) HomeButton.onClick.AddListener(() => UIHandler.Reload(false));
     }
 
+    private void Start()
+    {
+        // Bright levels (Iceland) get dark ink; white text vanishes on snow.
+        if (!HalleyTheme.IsBrightLevel) return;
+        ScoreLabel.color = HalleyHudInk.Text;
+        if (CoinsLabel != null) CoinsLabel.color = HalleyHudInk.Readable(HalleyTheme.Coin);
+        foreach (UnityEngine.UI.Shadow s in GetComponentsInChildren<UnityEngine.UI.Shadow>(true))
+            if (s.GetComponent<TMPro.TextMeshProUGUI>() != null && s.transform.IsChildOf(ScoreRoot.parent)) s.effectColor = new Color(1f, 1f, 1f, 0.45f);
+        if (HoldHint != null)
+        {
+            foreach (TMPro.TextMeshProUGUI t in HoldHint.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true)) t.color = HalleyHudInk.Text;
+            foreach (UnityEngine.UI.Image i in HoldHint.GetComponentsInChildren<UnityEngine.UI.Image>(true)) i.color = HalleyHudInk.Text;
+        }
+    }
+
     private void OnEnable()
     {
         GameEvents.Scored += OnScored;
@@ -154,7 +171,7 @@ public class HalleyHud : MonoBehaviour
         _calloutColor = color;
         _calloutTime = 0f;
         _calloutHold = hold;
-        if (CalloutLabel != null) { CalloutLabel.text = text; CalloutLabel.color = color; }
+        if (CalloutLabel != null) { CalloutLabel.text = text; CalloutLabel.color = HalleyHudInk.Readable(color); }
     }
 
     private bool ShowResults(RunSummary summary)
@@ -208,7 +225,7 @@ public class HalleyHud : MonoBehaviour
 
         bool newBest = _startBest > 0 && score > _startBest;
         BestLabel.text = newBest ? "New best" : (_startBest > 0 ? "Best  " + _startBest : "");
-        BestLabel.color = newBest ? HalleyTheme.Accent : HalleyTheme.WithAlpha(HalleyTheme.TextSecondary, 0.85f);
+        BestLabel.color = newBest ? HalleyHudInk.Readable(HalleyTheme.Accent) : HalleyTheme.WithAlpha(HalleyHudInk.Secondary, 0.85f);
 
         // Coins earned this run
         int coins = Run.CoinsThisRun;
@@ -227,7 +244,7 @@ public class HalleyHud : MonoBehaviour
         }
 
         UpdateCallout(dt);
-        UpdateStatus();
+        UpdateStatus(dt);
 
         if (Flash != null)
         {
@@ -242,7 +259,7 @@ public class HalleyHud : MonoBehaviour
         {
             float k = (Time.unscaledTime * 0.8f) % 1f;
             HoldPulse.localScale = Vector3.one * (0.6f + k * 0.7f);
-            if (_holdPulseImage != null) _holdPulseImage.color = HalleyTheme.WithAlpha(HalleyTheme.Text, 0.5f * (1f - k));
+            if (_holdPulseImage != null) _holdPulseImage.color = HalleyTheme.WithAlpha(HalleyHudInk.Text, 0.5f * (1f - k));
         }
 
         // Rewarded continue
@@ -286,8 +303,12 @@ public class HalleyHud : MonoBehaviour
         if (alpha <= 0f) _calloutTime = -1f;
     }
 
-    private void UpdateStatus()
+    private void UpdateStatus(float dt)
     {
+        if (ShieldChip != null)
+            ShieldChip.Show(Run.ShieldDuration > 0f ? Run.ShieldTimeLeft / Run.ShieldDuration : 0f, Mathf.CeilToInt(Run.ShieldTimeLeft) + "s", dt);
+        if (CoinChip != null)
+            CoinChip.Show(Run.DoubleCoinPassesTotal > 0 ? Run.DoubleCoinPassesLeft / (float)Run.DoubleCoinPassesTotal : 0f, "x2  " + Run.DoubleCoinPassesLeft, dt);
         if (StatusLabel == null) return;
         string text = "";
         if (Run.HasShield) text = "Shield";

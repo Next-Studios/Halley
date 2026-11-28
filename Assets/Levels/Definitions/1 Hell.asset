@@ -24,6 +24,9 @@ MonoBehaviour:
   BrightBackground: 0
   Poster: {fileID: 21300000, guid: f207926e545f31348af8db76d83c404a, type: 3}
   Title: {fileID: 21300000, guid: d655873f62158894d9b017279d0fd7e9, type: 3}
+  BarGlow: 0.5
+  Vignette: 0.55
+  Bokeh: 1
   Rules:
     StartSpeed: 12
     Acceleration: 0.8

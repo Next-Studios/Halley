@@ -52,6 +52,7 @@ public static class HalleyUIFactory
         Fill(screens, 0, HalleyTheme.TabBarHeight, 0, HalleyTheme.TopBarHeight);
         router.Levels = BuildLevels(screens);
         router.Shop = BuildShop(screens);
+        router.Boosts = BuildBoosts(screens);
         router.Settings = BuildSettings(screens);
         router.Rewards = BuildRewards(screens);
         router.Account = BuildAccount(screens);
@@ -138,8 +139,9 @@ public static class HalleyUIFactory
         router.Tabs = new[]
         {
             Tab(row, "Levels", K.Levels, router.Levels),
-            Tab(row, "Home", K.Home, router.Home),
             Tab(row, "Shop", K.Shop, router.Shop),
+            Tab(row, "Home", K.Home, router.Home),      // centre of five
+            Tab(row, "Boosts", K.Bolt, router.Boosts),
             Tab(row, "Settings", K.Settings, router.Settings),
         };
         router.TabBar = bar.gameObject;
@@ -394,6 +396,64 @@ public static class HalleyUIFactory
         return s;
     }
 
+    private static HalleyBoostsScreen BuildBoosts(RectTransform parent)
+    {
+        var s = NewScreen<HalleyBoostsScreen>(parent, "Boosts", "Power-ups", false);
+        RectTransform list = List(s.transform, 24, 24);
+        var intro = Label(list, "Intro", "Power-ups appear in gaps after 10 points. Make them last longer.", HalleyTheme.Caption, HalleyTheme.TextSecondary, TextAlignmentOptions.Left);
+        intro.textWrappingMode = TextWrappingModes.Normal;
+        Sized(intro.gameObject, -1, 100);
+        s.Rows = new[]
+        {
+            UpgradeRow(list, PickupKind.Shield, K.Shield, HalleyTheme.Accent),
+            UpgradeRow(list, PickupKind.DoubleCoins, K.Coin, HalleyTheme.Coin),
+        };
+        return s;
+    }
+
+    private static HalleyUpgradeRow UpgradeRow(RectTransform parent, PickupKind kind, Sprite icon, Color tint)
+    {
+        RectTransform row = Rect(kind + "Row", parent);
+        Sized(row.gameObject, -1, 300);
+        var r = row.gameObject.AddComponent<HalleyUpgradeRow>();
+        r.Kind = kind;
+        Image bg = Img(row, "Background", K.Rounded, HalleyTheme.Surface, HalleyTheme.CardRadius);
+        Fill(bg.rectTransform);
+
+        // Icon on a tinted disc
+        Image disc = Img(row, "IconDisc", K.Circle, HalleyTheme.WithAlpha(tint, 0.16f));
+        Place(disc.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -40), new Vector2(128, 128));
+        Image i = Img(disc.transform, "Icon", icon, tint);
+        i.preserveAspect = true;
+        Place(i.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(76, 76));
+
+        r.NameLabel = Label(row, "Name", "", HalleyTheme.Heading, HalleyTheme.Text, TextAlignmentOptions.TopLeft);
+        Place(r.NameLabel.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(196, -44), new Vector2(-196 - 40, 64));
+        r.DetailLabel = Label(row, "Detail", "", HalleyTheme.Caption, HalleyTheme.TextSecondary, TextAlignmentOptions.TopLeft);
+        Place(r.DetailLabel.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(196, -112), new Vector2(-196 - 40, 52));
+
+        // Level pips
+        RectTransform pips = Rect("Pips", row);
+        Place(pips, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(40, 48), new Vector2(330, 22));
+        var hlg = Row(pips, 14, TextAnchor.MiddleLeft, new RectOffset(0, 0, 0, 0));
+        hlg.childControlWidth = false; hlg.childControlHeight = false;
+        r.Pips = new Image[PowerUps.MaxLevel];
+        for (int p = 0; p < r.Pips.Length; p++)
+        {
+            r.Pips[p] = Img(pips, "Pip" + p, K.Rounded, HalleyTheme.SurfaceStrong, 11f);
+            r.Pips[p].rectTransform.sizeDelta = new Vector2(52, 18);
+        }
+        r.DurationLabel = Label(row, "Duration", "", HalleyTheme.Body, tint, TextAlignmentOptions.BottomLeft);
+        Place(r.DurationLabel.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(40, 84), new Vector2(-40 - 300, 60));
+
+        TextMeshProUGUI label;
+        r.ActionButton = PillButton(row, "Upgrade", "Upgrade", HalleyTheme.Coin, HalleyTheme.OnCoin, out label, K.Coin);
+        Place((RectTransform)r.ActionButton.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-32, 36), new Vector2(260, 108));
+        r.ActionLabel = label;
+        r.ActionBackground = (Image)r.ActionButton.targetGraphic;
+        return r;
+    }
+
     private static HalleySettingsScreen BuildSettings(RectTransform parent)
     {
         var s = NewScreen<HalleySettingsScreen>(parent, "Settings", "Settings", false);
@@ -403,6 +463,17 @@ public static class HalleyUIFactory
         s.MusicToggle = ToggleRow(list, "Music", K.Music);
         s.EffectsToggle = ToggleRow(list, "Sound effects", K.Speaker);
         s.VibrationToggle = ToggleRow(list, "Vibration", K.Touch);
+
+        // Only shown in the Editor and Development builds (see DevMode).
+        RectTransform dev = Rect("Developer", list);
+        Column(dev, 16, new RectOffset(0, 0, 24, 0));
+        dev.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        SectionLabel(dev, "Developer");
+        s.InfiniteCoinsToggle = ToggleRow(dev, "Infinite coins", K.Coin);
+        TextMeshProUGUI devLabel;
+        s.UnlockAllButton = PillButton(dev, "UnlockAll", "Unlock all levels and trails", HalleyTheme.Surface, HalleyTheme.Text, out devLabel);
+        Sized(s.UnlockAllButton.gameObject, -1, HalleyTheme.ButtonHeight);
+        s.DeveloperGroup = dev.gameObject;
 
         Spacer(list, 40);
         SectionLabel(list, "NEXT Studios");
@@ -603,9 +674,12 @@ public static class HalleyUIFactory
         Shadowed(hud.CalloutLabel);
 
         // Active power-ups: top left
-        hud.StatusLabel = Label(safe, "Status", "", HalleyTheme.Caption, HalleyTheme.Accent, TextAlignmentOptions.MidlineLeft);
-        Place(hud.StatusLabel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(HalleyTheme.Gutter, -84), new Vector2(560, 72));
-        Shadowed(hud.StatusLabel);
+        RectTransform chips = Rect("PowerUps", safe);
+        Place(chips, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(HalleyTheme.Gutter - 8, -36), new Vector2(360, 112));
+        var chipRow = Row(chips, 18, TextAnchor.MiddleLeft, new RectOffset(0, 0, 0, 0));
+        chipRow.childControlWidth = false; chipRow.childControlHeight = false;
+        hud.ShieldChip = PowerUpChip(chips, "ShieldChip", K.Shield, HalleyTheme.Accent);
+        hud.CoinChip = PowerUpChip(chips, "CoinChip", K.Coin, HalleyTheme.Coin);
 
         // Milestone flash
         hud.Flash = Img(root.transform, "Flash", null, new Color(1f, 1f, 1f, 0f));
@@ -614,6 +688,38 @@ public static class HalleyUIFactory
         BuildContinue(root.transform, hud);
         BuildResults(root.transform, hud);
         return hud;
+    }
+
+    /// <summary>Round chip: dark disc, countdown ring, icon, small label under it.</summary>
+    private static HalleyPowerUpChip PowerUpChip(Transform parent, string name, Sprite icon, Color tint)
+    {
+        RectTransform rt = Rect(name, parent);
+        rt.sizeDelta = new Vector2(104, 104);
+        var chip = rt.gameObject.AddComponent<HalleyPowerUpChip>();
+        chip.Group = rt.gameObject.AddComponent<CanvasGroup>();
+        chip.Group.alpha = 0f;
+
+        Image glow = Img(rt, "Glow", K.Circle, HalleyTheme.WithAlpha(tint, 0.22f));
+        Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(128, 128));
+        chip.Glow = glow;
+        Image disc = Img(rt, "Disc", K.Circle, new Color(0.03f, 0.05f, 0.12f, 0.72f));
+        Fill(disc.rectTransform);
+        Image track = Img(rt, "Track", K.RingThick, HalleyTheme.WithAlpha(tint, 0.18f));
+        Fill(track.rectTransform);
+        chip.Fill = Img(rt, "Fill", K.RingThick, tint);
+        Fill(chip.Fill.rectTransform);
+        chip.Fill.type = Image.Type.Filled;
+        chip.Fill.fillMethod = Image.FillMethod.Radial360;
+        chip.Fill.fillOrigin = (int)Image.Origin360.Top;
+        chip.Fill.fillClockwise = false;
+        Image i = Img(rt, "Icon", icon, tint);
+        i.preserveAspect = true;
+        Place(i.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(52, 52));
+        chip.Icon = i;
+        chip.Label = Label(rt, "Value", "", HalleyTheme.Small, HalleyTheme.Text, TextAlignmentOptions.Center);
+        Place(chip.Label.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(160, 40));
+        Shadowed(chip.Label);
+        return chip;
     }
 
     private static void BuildResults(Transform parent, HalleyHud hud)

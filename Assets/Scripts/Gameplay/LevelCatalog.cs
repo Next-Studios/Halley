@@ -32,6 +32,7 @@ public class LevelCatalog : ScriptableObject
     [Header("Pickups")]
     [Range(0f, 1f)] public float PickupChance = 0.12f;
     public int PickupFromScore = 10;
+    [Tooltip("Unused: pickup durations come from the store upgrades (PowerUps).")]
     public int DoubleCoinPasses = 10;
 
     private static LevelCatalog _instance;

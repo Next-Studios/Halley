@@ -34,15 +34,8 @@ public static class HalleyStore
         new Item("Iceland", 1750, "Hard"),
     };
 
-    // Index = ShopController.enable(index) and ScreenAndCamera.MainPlayer[].
-    public static readonly Item[] Trails =
-    {
-        new Item("Simple", 0),
-        new Item("Color spark", 250),
-        new Item("Stars", 1500),
-        new Item("Line spark", 800),
-        new Item("Fire", 1800),
-    };
+    /// <summary>Every trail in store order (TrailCatalog). Index = PlayerPrefs "Trail" and the owned key.</summary>
+    public static Item[] Trails { get { return TrailCatalog.StoreItems; } }
 
     private const string MigratedKey = "halley.store.migrated.v1";
     private const string LevelKey = "halley.level.owned.";
@@ -81,15 +74,24 @@ public static class HalleyStore
 
     // ---- Coins ----------------------------------------------------------------
 
+    /// <summary>What the player can spend. With developer infinite coins this is DevMode.ShownCoins.</summary>
     public static int Coins
+    {
+        get { return DevMode.InfiniteCoins ? DevMode.ShownCoins : RealCoins; }
+    }
+
+    /// <summary>The saved wallet, whatever developer mode says.</summary>
+    public static int RealCoins
     {
         get { return PlayerPrefs.GetInt("Coin", 0); }
     }
 
     public static bool TrySpend(int amount)
     {
-        int coins = Coins;
-        if (amount < 0 || coins < amount) return false;
+        if (amount < 0) return false;
+        if (DevMode.InfiniteCoins) return true;   // test purchases cost nothing
+        int coins = RealCoins;
+        if (coins < amount) return false;
         SetCoins(coins - amount);
         return true;
     }
@@ -97,7 +99,7 @@ public static class HalleyStore
     public static void Add(int amount)
     {
         if (amount <= 0) return;
-        SetCoins(Coins + amount);
+        SetCoins(RealCoins + amount);
     }
 
     private static void SetCoins(int value)
@@ -156,6 +158,39 @@ public static class HalleyStore
         return true;
     }
 
+    // ---- Power-up upgrades ------------------------------------------------------
+
+    /// <summary>Buys the next level of a power-up. False if maxed or not affordable.</summary>
+    public static bool TryUpgrade(PickupKind kind)
+    {
+        int level = PowerUps.Level(kind);
+        if (level >= PowerUps.MaxLevel) return false;
+        if (!TrySpend(PowerUps.UpgradeCost(level))) return false;
+        PowerUps.SetLevel(kind, level + 1);
+        SaveGuard.Seal();
+        PlayerPrefs.Save();
+        return true;
+    }
+
+    // ---- Developer ----------------------------------------------------------------
+
+    /// <summary>Developer only: owns every level and trail.</summary>
+    public static void DevUnlockAll()
+    {
+        if (!DevMode.Available) return;
+        EnsureMigrated();
+        for (int i = 0; i < Levels.Length; i++) PlayerPrefs.SetInt(LevelKey + i, 1);
+        for (int i = 0; i < Trails.Length; i++) PlayerPrefs.SetInt(TrailKey + i, 1);
+        SaveGuard.Seal();
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>Developer only: adds real coins to the wallet.</summary>
+    public static void DevGiveCoins(int amount)
+    {
+        if (DevMode.Available) Add(amount);
+    }
+
     // ---- Rewards --------------------------------------------------------------
 
     public static bool IsTelegramClaimed { get { return PlayerPrefs.GetInt("tel", 0) == 1; } }
@@ -192,6 +227,7 @@ public static class HalleyStore
         for (int i = 0; i < 16; i++) sb.Append(PlayerPrefs.GetInt(LevelKey + i, 0));
         sb.Append('|');
         for (int i = 0; i < 16; i++) sb.Append(PlayerPrefs.GetInt(TrailKey + i, 0));
+        sb.Append('|').Append(PowerUps.Level(PickupKind.Shield)).Append(PowerUps.Level(PickupKind.DoubleCoins));
         return sb.ToString();
     }
 }

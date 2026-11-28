@@ -33,6 +33,8 @@ public class HalleyUIKit
     public Sprite Check;
     public Sprite Lock;
     public Sprite Touch;
+    public Sprite Shield;
+    public Sprite Bolt;
 
     [Header("Original art")]
     [Tooltip("The original Play triangle. The idle player animation traces this exact shape, so Home keeps it.")]

@@ -265,10 +265,14 @@ public static class HalleyLevelBuilder
     private static void PaintArt()
     {
         Section("Art (" + GeneratedFolder + ")");
-        PaintIfMissing("Deep Space Background.png", 512, 1024, SpaceBackground);
-        PaintIfMissing("Neon Hive Background.png", 512, 1024, HiveBackground);
-        PaintIfMissing("Deep Space Poster.png", 512, 512, SpacePoster);
-        PaintIfMissing("Neon Hive Poster.png", 512, 512, HivePoster);
+        // Generated art is always repainted (it's deterministic); only definitions keep your edits.
+        Paint("Deep Space Background.png", 512, 1024, SpaceBackground);
+        Paint("Neon Hive Background.png", 512, 1024, HiveBackground);
+        Paint("Deep Space Poster.png", 512, 512, SpacePoster);
+        Paint("Neon Hive Poster.png", 512, 512, HivePoster);
+        Paint("Deep Space Bar.png", BarW, BarH, SpaceBar);
+        Paint("Neon Hive Bar.png", BarW, BarH, HiveBar);
+        Paint("Bar Glow.png", BarW, BarH, BarGlowPixel);
     }
 
     /// <summary>Import settings, then the prefabs that use the textures.</summary>
@@ -276,17 +280,22 @@ public static class HalleyLevelBuilder
     {
         ImportAsTexture(GeneratedFolder + "/Deep Space Background.png");
         ImportAsTexture(GeneratedFolder + "/Neon Hive Background.png");
-        ImportAsSprite(GeneratedFolder + "/Deep Space Poster.png");
-        ImportAsSprite(GeneratedFolder + "/Neon Hive Poster.png");
+        ImportAsSprite(GeneratedFolder + "/Deep Space Poster.png", 512);
+        ImportAsSprite(GeneratedFolder + "/Neon Hive Poster.png", 512);
+        ImportAsSprite(GeneratedFolder + "/Deep Space Bar.png", 2048);
+        ImportAsSprite(GeneratedFolder + "/Neon Hive Bar.png", 2048);
+        ImportAsSprite(GeneratedFolder + "/Bar Glow.png", 2048);
 
+        Sprite glow = AssetDatabase.LoadAssetAtPath<Sprite>(GeneratedFolder + "/Bar Glow.png");
         MakeBackground("Assets/Prefabs/Models/Textures/World Of Color.prefab", "Deep Space Background");
         MakeBackground("Assets/Prefabs/Models/Textures/World Of Color.prefab", "Neon Hive Background");
-        MakeBlock("Assets/Prefabs/Models/Blocks/Blcok Group.prefab", "Deep Space Block",
-            new[] { Hex("#7B5CFF"), Hex("#4FC3F7"), Hex("#B388FF"), Hex("#64FFDA") });
-        MakeBlock("Assets/Prefabs/Models/Blocks/Blcok Group.prefab", "Neon Hive Block",
-            new[] { Hex("#FF2BD6"), Hex("#00F0FF"), Hex("#FFE600"), Hex("#9D4DFF") });
-        MakeParticles("Assets/Levels/World Of Color/ColorSparks.prefab", "Deep Space Dust", Hex("#B9C8FF"), Hex("#B388FF"));
-        MakeParticles("Assets/Levels/Hell/FireSpark.prefab", "Neon Hive Embers", Hex("#FF2BD6"), Hex("#00F0FF"));
+        // World of Color's bars (Blcok Group 1); "Blcok Group" is Hell's fire bars.
+        MakeBlock("Deep Space Block", new[] { Hex("#9C8CFF"), Hex("#7FD8FF"), Hex("#C9B6FF"), Hex("#8CFFE6") },
+            AssetDatabase.LoadAssetAtPath<Sprite>(GeneratedFolder + "/Deep Space Bar.png"), glow, Hex("#7B5CFF", 0.75f));
+        MakeBlock("Neon Hive Block", new[] { Hex("#FF2BD6"), Hex("#00F0FF"), Hex("#FFE600"), Hex("#B266FF") },
+            AssetDatabase.LoadAssetAtPath<Sprite>(GeneratedFolder + "/Neon Hive Bar.png"), glow, Hex("#FF2BD6", 0.6f));
+        MakeParticles("Assets/Levels/Iceland/Snow.prefab", "Deep Space Dust", Hex("#E3E8FF"), Hex("#B388FF"));
+        MakeParticles("Assets/Levels/World Of Color/ColorSparks.prefab", "Neon Hive Embers", Hex("#FF2BD6"), Hex("#00F0FF"));
     }
 
     private static void MakeBackground(string sourcePrefab, string name)
@@ -314,11 +323,12 @@ public static class HalleyLevelBuilder
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 
-    private static void MakeBlock(string sourcePrefab, string name, Color[] palette)
+    private static void MakeBlock(string name, Color[] palette, Sprite body, Sprite glow, Color glowColor)
     {
+        const string source = "Assets/Prefabs/Models/Blocks/Blcok Group 1.prefab";
         string prefabPath = GeneratedFolder + "/" + name + ".prefab";
-        if (File.Exists(prefabPath)) { Line("  kept " + prefabPath); return; }
-        if (!AssetDatabase.CopyAsset(sourcePrefab, prefabPath)) { Line("  FAILED to copy " + sourcePrefab); return; }
+        if (File.Exists(prefabPath)) AssetDatabase.DeleteAsset(prefabPath);   // rebuilt from scratch each time
+        if (!AssetDatabase.CopyAsset(source, prefabPath)) { Line("  FAILED to copy " + source); return; }
 
         GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
         try
@@ -326,6 +336,14 @@ public static class HalleyLevelBuilder
             root.name = name;
             Blocks blocks = root.GetComponent<Blocks>();
             if (blocks != null) blocks.Colors = palette;
+            // The original bars animate their back layer's colour; these have their own look.
+            foreach (Animator a in root.GetComponentsInChildren<Animator>(true)) UnityEngine.Object.DestroyImmediate(a);
+            foreach (SpriteRenderer r in root.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                bool isBody = r.GetComponent<BlockColor>() != null;
+                r.sprite = isBody ? body : glow;
+                r.color = isBody ? Color.white : glowColor;
+            }
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             Line("  made " + prefabPath);
         }
@@ -335,7 +353,7 @@ public static class HalleyLevelBuilder
     private static void MakeParticles(string sourcePrefab, string name, Color a, Color b)
     {
         string prefabPath = GeneratedFolder + "/" + name + ".prefab";
-        if (File.Exists(prefabPath)) { Line("  kept " + prefabPath); return; }
+        if (File.Exists(prefabPath)) AssetDatabase.DeleteAsset(prefabPath);
         if (!AssetDatabase.CopyAsset(sourcePrefab, prefabPath)) { Line("  FAILED to copy " + sourcePrefab); return; }
 
         GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
@@ -365,10 +383,9 @@ public static class HalleyLevelBuilder
 
     private delegate Color Painter(int x, int y, int w, int h);
 
-    private static void PaintIfMissing(string file, int w, int h, Painter painter)
+    private static void Paint(string file, int w, int h, Painter painter)
     {
         string path = GeneratedFolder + "/" + file;
-        if (File.Exists(path)) { Line("  kept " + path); return; }
         var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
         var pixels = new Color[w * h];
         for (int y = 0; y < h; y++)
@@ -435,6 +452,75 @@ public static class HalleyLevelBuilder
         if (!behind) c = Color.Lerp(c, Hex("#D6C8FF"), Mathf.Clamp01(1f - ring / 5f) * 0.75f);
         c.a = 1f;
         return c;
+    }
+
+    // ---- Bars ---------------------------------------------------------------------------
+    // Same canvas as the original bar art (about 1280 x 430 px at 100 px/unit): the bar body is
+    // 11 x 2 units in the middle (the collider), the margin holds glow and detail.
+    // Bodies are painted light so the row's random tint (Blocks.Colors) colours them.
+
+    private const int BarW = 1280, BarH = 448;
+    private const float BodyHalfW = 548f, BodyHalfH = 96f;
+
+    private static float BarDistance(int x, int y, float radius)
+    {
+        return RoundedRect(x + 0.5f - BarW * 0.5f, y + 0.5f - BarH * 0.5f, BodyHalfW, BodyHalfH, radius);
+    }
+
+    private static Color SpaceBar(int x, int y, int w, int h)
+    {
+        float d = BarDistance(x, y, 46f);
+        float v = (y + 0.5f - h * 0.5f) / BodyHalfH;               // -1 bottom .. 1 top
+        float u = (x + 0.5f - w * 0.5f) / BodyHalfW;               // -1 left .. 1 right
+
+        // Faceted crystal: vertical light falloff plus diagonal facets.
+        float shade = Mathf.Lerp(0.55f, 1f, (v + 1f) * 0.5f);
+        float facet = Mathf.Repeat(u * 6f + v * 1.4f, 1f);
+        shade += (facet < 0.5f ? 0.07f : -0.05f);
+        shade += 0.18f * Mathf.Exp(-Mathf.Abs(v - 0.55f) * 9f);  // highlight band near the top
+        // Tiny stars inside the slab.
+        float star = Hash(x / 6, y / 6, 77) > 0.985f ? 0.5f : 0f;
+        float g = Mathf.Clamp01(shade + star);
+
+        float rim = Mathf.Clamp01(1f - Mathf.Abs(d + 4f) / 4f);     // bright 4 px rim just inside the edge
+        g = Mathf.Max(g, rim);
+        float body = Mathf.Clamp01(0.5f - d);
+        float halo = d > 0f ? 0.35f * Mathf.Exp(-d / 14f) : 0f;
+        float a = Mathf.Clamp01(body + halo);
+        return new Color(g, g, g, a);
+    }
+
+    private static Color HiveBar(int x, int y, int w, int h)
+    {
+        float d = BarDistance(x, y, 18f);
+        // Dark panel with a faint hex pattern, then two neon edge lines.
+        Vector2 cell;
+        float hex = HexEdge(new Vector2(x / 26f, y / 26f), out cell);
+        float fill = 0.16f + 0.18f * Mathf.Exp(-hex * 30f);
+        float outer = Mathf.Clamp01(1f - Mathf.Abs(d + 6f) / 5f);
+        float inner = Mathf.Clamp01(1f - Mathf.Abs(d + 24f) / 2.2f) * 0.6f;
+        // Brighter caps at both ends, where the gap is.
+        float u = Mathf.Abs((x + 0.5f - w * 0.5f) / BodyHalfW);
+        float cap = Mathf.SmoothStep(0.86f, 1f, u) * 0.35f;
+        float g = Mathf.Clamp01(Mathf.Max(fill + cap, Mathf.Max(outer, inner)));
+        float body = Mathf.Clamp01(0.5f - d);
+        float halo = d > 0f ? 0.55f * Mathf.Exp(-d / 10f) : 0f;
+        return new Color(g, g, g, Mathf.Clamp01(body + halo));
+    }
+
+    /// <summary>Soft glow behind a bar (white; the prefab tints it).</summary>
+    private static Color BarGlowPixel(int x, int y, int w, int h)
+    {
+        float d = BarDistance(x, y, 70f);
+        float a = d <= 0f ? 0.55f : 0.55f * Mathf.Exp(-d / 38f);
+        return new Color(1f, 1f, 1f, a);
+    }
+
+    private static float RoundedRect(float x, float y, float hx, float hy, float r)
+    {
+        float qx = Mathf.Abs(x) - hx + r, qy = Mathf.Abs(y) - hy + r;
+        float ox = Mathf.Max(qx, 0f), oy = Mathf.Max(qy, 0f);
+        return Mathf.Sqrt(ox * ox + oy * oy) + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
     }
 
     private static Color HivePoster(int x, int y, int w, int h)
@@ -550,7 +636,7 @@ public static class HalleyLevelBuilder
         importer.SaveAndReimport();
     }
 
-    private static void ImportAsSprite(string path)
+    private static void ImportAsSprite(string path, int maxSize)
     {
         var importer = AssetImporter.GetAtPath(path) as TextureImporter;
         if (importer == null) return;
@@ -558,7 +644,9 @@ public static class HalleyLevelBuilder
         importer.spriteImportMode = SpriteImportMode.Single;
         importer.mipmapEnabled = false;
         importer.wrapMode = TextureWrapMode.Clamp;
-        importer.maxTextureSize = 512;
+        importer.spritePixelsPerUnit = 100;
+        importer.alphaIsTransparency = true;
+        importer.maxTextureSize = maxSize;
         importer.SaveAndReimport();
     }
 
@@ -590,6 +678,13 @@ public static class HalleyLevelBuilder
     {
         Color c;
         ColorUtility.TryParseHtmlString(hex, out c);
+        return c;
+    }
+
+    private static Color Hex(string hex, float alpha)
+    {
+        Color c = Hex(hex);
+        c.a = alpha;
         return c;
     }
 

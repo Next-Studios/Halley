@@ -87,6 +87,32 @@ public static class HalleyIconPainter
         return Mathf.Max(disc, -groove);
     }
 
+    public static float Shield(float x, float y)
+    {
+        // Heater shield outline with a centre line.
+        var outline = new[]
+        {
+            new Vector2(64, 110), new Vector2(104, 96), new Vector2(102, 60), new Vector2(92, 38),
+            new Vector2(64, 16), new Vector2(36, 38), new Vector2(26, 60), new Vector2(24, 96),
+        };
+        float edge = float.MaxValue;
+        for (int i = 0; i < outline.Length; i++)
+        {
+            Vector2 a = outline[i], b = outline[(i + 1) % outline.Length];
+            edge = Mathf.Min(edge, Seg(x, y, a.x, a.y, b.x, b.y));
+        }
+        return Mathf.Min(edge, Seg(x, y, 64, 92, 64, 36)) - W;
+    }
+
+    public static float Bolt(float x, float y)
+    {
+        return Polygon(x, y, new[]
+        {
+            new Vector2(74, 116), new Vector2(34, 58), new Vector2(60, 58),
+            new Vector2(52, 12), new Vector2(96, 74), new Vector2(68, 74),
+        }) - 2f;
+    }
+
     public static float Video(float x, float y)
     {
         float frame = Mathf.Abs(RoundedBox(x, y, 64, 64, 48, 36, 14)) - W;

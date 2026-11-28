@@ -15,15 +15,18 @@ MonoBehaviour:
   DisplayName: Neon Hive
   Price: 3500
   Difficulty: Expert
-  BlockPrefab: {fileID: 1613283886316802, guid: 33a5bf3a7eec8a345be22d935e5fbcf9, type: 3}
+  BlockPrefab: {fileID: 1049127410275374, guid: e4ab4551e3a257a4083c914e45b04689, type: 3}
   BackgroundPrefab: {fileID: 1789617514980330, guid: c09be94039b1217429b713d9d87d1974, type: 3}
-  ParticlePrefab: {fileID: 1341078957231048, guid: bd9271d3d641a054d905c45726d121b9, type: 3}
+  ParticlePrefab: {fileID: 1515102207148786, guid: 96b3b364c69b4bd42bdd5104b0d77a9a, type: 3}
   Music: {fileID: 8300000, guid: d9daab1a07893c64cbfb74c29efd576b, type: 3}
   MusicVolume: 0.9
   AccentColor: {r: 1, g: 0.16862746, b: 0.8392157, a: 1}
   BrightBackground: 0
   Poster: {fileID: 21300000, guid: c57a0b14dd4c2ab408ddddfa860424dd, type: 3}
   Title: {fileID: 0}
+  BarGlow: 0.5
+  Vignette: 0.55
+  Bokeh: 1
   Rules:
     StartSpeed: 12.5
     Acceleration: 0.9

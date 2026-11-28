@@ -49,7 +49,7 @@ public class Player : MonoBehaviour
     private CircleCollider2D _collider;
     private ParticleSystem _ownParticles;
     private GameObject _survivePanel, _hold;
-    private SpriteRenderer[] _renderers;
+    private Renderer[] _renderers;
     private GameObject _shieldHalo;
     private ContactFilter2D _blockFilter;
     private readonly RaycastHit2D[] _hits = new RaycastHit2D[8];
@@ -76,7 +76,7 @@ public class Player : MonoBehaviour
         _camera = Camera.main;
         _collider = GetComponent<CircleCollider2D>();
         _ownParticles = GetComponent<ParticleSystem>();
-        _renderers = GetComponentsInChildren<SpriteRenderer>();
+        _renderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(), r => r.enabled);
         _hold = GameObject.Find("HoldPanel");
         _survivePanel = GameObject.Find("Survive Panel");
         if (_survivePanel != null)
@@ -113,6 +113,7 @@ public class Player : MonoBehaviour
         Vector3 first = Block != null ? Block.transform.position : new Vector3(0f, 8f, 0f);
         _spawner = new BlockSpawner(Block, Run.Rules, first.y, first.x, _minX, _maxX, System.Environment.TickCount);
 
+        PickupArt.Warm();
         _shieldHalo = PickupArt.CreateHalo(transform);
     }
 
@@ -148,6 +149,7 @@ public class Player : MonoBehaviour
                     if (_graceTimer >= LevelCatalog.Grace) { SetBlink(false); EndRun(false); return; }
                 }
                 Run.FlightTime += Time.deltaTime;
+                if (Run.ShieldTimeLeft > 0f) Run.ShieldTimeLeft = Mathf.Max(0f, Run.ShieldTimeLeft - Time.deltaTime);
                 if (_camera != null) _spawner.FillAhead(_camera.transform.position.y, Run.Score);
                 break;
         }
@@ -223,7 +225,7 @@ public class Player : MonoBehaviour
         if (_ending) return;
         if (Run.HasShield)
         {
-            Run.HasShield = false;
+            Run.ShieldTimeLeft = 0f;
             foreach (Collider2D c in row.GetComponentsInChildren<Collider2D>()) c.enabled = false;
             Destroy(row);
             GameEvents.RaiseShieldBroken(at);
@@ -325,7 +327,7 @@ public class Player : MonoBehaviour
     {
         if (_renderers == null) return;
         bool visible = !on || Mathf.Repeat(Time.unscaledTime * 14f, 1f) < 0.5f;
-        foreach (SpriteRenderer r in _renderers)
+        foreach (Renderer r in _renderers)
             if (r != null && (_shieldHalo == null || r.gameObject != _shieldHalo)) r.enabled = visible;
     }
 

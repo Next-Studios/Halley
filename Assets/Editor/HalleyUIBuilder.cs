@@ -153,7 +153,9 @@ public static class HalleyUIBuilder
         kit.Check = Icon("Check", HalleyIconPainter.Check);
         kit.Lock = Icon("Lock", HalleyIconPainter.Lock);
         kit.Touch = Icon("Touch", HalleyIconPainter.Touch);
-        Line("Painted 19 icons and 4 shapes into " + GeneratedFolder + ".");
+        kit.Shield = Icon("Shield", HalleyIconPainter.Shield);
+        kit.Bolt = Icon("Bolt", HalleyIconPainter.Bolt);
+        Line("Painted 21 icons and 4 shapes into " + GeneratedFolder + ".");
 
         // The idle comet animation traces this exact triangle, so Home keeps it.
         kit.PlayTriangle = Art("Assets/UI/play-button.png");

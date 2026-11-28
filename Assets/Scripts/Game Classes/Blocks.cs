@@ -53,6 +53,7 @@ public class Blocks : MonoBehaviour
         _body = GetComponent<Rigidbody2D>();
         BackColor = Colors != null && Colors.Length > 0 ? Colors[Random.Range(0, Colors.Length)] : Color.white;
         Rig();
+        LevelAmbience.Decorate(this, _leftVisual, _rightVisual);
     }
 
     private void Rig()

@@ -135,18 +135,27 @@ public class HalleyGameBridge
         if (CameraBlur != null) CameraBlur.enabled = on;
     }
 
-    /// <summary>Same as the old Shop button: show trail previews, hide player, no blur.</summary>
+    private TrailShowcase _showcase;
+    private int _previewIndex;
+
+    /// <summary>Shop opens: live preview of the selected trail, comet hidden, no blur.</summary>
     public void EnterShop()
     {
-        if (TrailPreview != null) TrailPreview.gameObject.SetActive(true);
+        // The old fixed strip of five previews is replaced by the live showcase.
+        if (TrailPreview != null) TrailPreview.gameObject.SetActive(false);
+        _previewIndex = HalleyStore.EquippedTrail;
+        if (_showcase == null && ScreenAndCamera != null)
+            _showcase = TrailShowcase.Create(ScreenAndCamera.GetComponent<Camera>(), ScreenAndCamera.MainPlayer);
+        if (_showcase != null) { _showcase.gameObject.SetActive(true); _showcase.Show(_previewIndex); }
         SetPlayerVisible(false);
         SetBlur(false);
     }
 
-    /// <summary>Same as the old Home button after the shop.</summary>
+    /// <summary>Shop closes.</summary>
     public void ExitShop()
     {
         if (TrailPreview != null) TrailPreview.gameObject.SetActive(false);
+        if (_showcase != null) _showcase.gameObject.SetActive(false);
         SetBlur(true);
     }
 
@@ -154,17 +163,19 @@ public class HalleyGameBridge
 
     public int PreviewIndex
     {
-        get { return Mathf.Clamp(NextAndPre.trailnum, 0, HalleyStore.Trails.Length - 1); }
+        get { return Mathf.Clamp(_previewIndex, 0, HalleyStore.Trails.Length - 1); }
     }
 
     public void PreviewNext()
     {
-        if (TrailPreview != null && NextAndPre.trailnum < HalleyStore.Trails.Length - 1) TrailPreview.NEXT();
+        if (_previewIndex < HalleyStore.Trails.Length - 1) _previewIndex++;
+        if (_showcase != null) _showcase.Show(_previewIndex);
     }
 
     public void PreviewPrevious()
     {
-        if (TrailPreview != null && NextAndPre.trailnum > 0) TrailPreview.PRE();
+        if (_previewIndex > 0) _previewIndex--;
+        if (_showcase != null) _showcase.Show(_previewIndex);
     }
 
     public void EquipTrail(int index)

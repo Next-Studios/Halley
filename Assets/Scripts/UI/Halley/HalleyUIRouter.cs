@@ -20,6 +20,7 @@ public class HalleyUIRouter : MonoBehaviour
     public HalleyHomeScreen Home;
     public HalleyLevelsScreen Levels;
     public HalleyShopScreen Shop;
+    public HalleyBoostsScreen Boosts;
     public HalleySettingsScreen Settings;
     public HalleyRewardsScreen Rewards;
     public HalleyAccountScreen Account;
@@ -53,7 +54,7 @@ public class HalleyUIRouter : MonoBehaviour
 
     private HalleyScreen[] AllScreens
     {
-        get { return new HalleyScreen[] { Home, Levels, Shop, Settings, Rewards, Account, Leaderboard }; }
+        get { return new HalleyScreen[] { Home, Levels, Shop, Boosts, Settings, Rewards, Account, Leaderboard }; }
     }
 
     private void Awake()

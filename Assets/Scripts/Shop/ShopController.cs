@@ -17,6 +17,7 @@ public class ShopController : MonoBehaviour
     public static int _prize, _item = 0, _coin, lastItem;
 
     private Transform _player;
+    private TrailStyle _style;
     private bool _visible = true;
     private int _shownCoins = -1;
     private static readonly Vector3 ShownScale = new Vector3(0.5f, 0.5f, 0.5f);
@@ -45,6 +46,8 @@ public class ShopController : MonoBehaviour
             _player = tagged.transform;
         }
         _player.localScale = _visible ? ShownScale : Vector3.zero;
+        if (_style == null || _style.transform != _player) _style = _player.GetComponent<TrailStyle>();
+        if (_style != null) _style.SetVisible(_visible);
 
         int coins = HalleyStore.Coins;
         if (coins != _shownCoins && cointext != null)
@@ -56,9 +59,10 @@ public class ShopController : MonoBehaviour
 
     private void SpawnPlayer(int trail)
     {
-        if (screenandcam == null || screenandcam.MainPlayer == null || screenandcam.MainPlayer.Length == 0) return;
-        trail = Mathf.Clamp(trail, 0, screenandcam.MainPlayer.Length - 1);
-        GameObject go = Instantiate(screenandcam.MainPlayer[trail]);
+        if (screenandcam == null) return;
+        trail = Mathf.Clamp(trail, 0, HalleyStore.Trails.Length - 1);
+        GameObject go = TrailCatalog.SpawnPlayer(trail, screenandcam.MainPlayer);
+        if (go == null) return;
         _player = go.transform;
         _player.localScale = _visible ? ShownScale : Vector3.zero;
     }

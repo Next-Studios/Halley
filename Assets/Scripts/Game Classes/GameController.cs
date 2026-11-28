@@ -60,6 +60,9 @@ public class GameController : MonoBehaviour
         }
 
         PlayMusic(def, level);
+
+        // Vignette and drifting lights on top of the level art (bars get their glow in Blocks).
+        if (def != null && camera != null) LevelAmbience.Create(camera.GetComponent<Camera>(), def);
     }
 
     private void PlayMusic(LevelDefinition def, int level)

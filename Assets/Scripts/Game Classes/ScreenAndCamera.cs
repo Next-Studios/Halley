@@ -56,7 +56,14 @@ public class ScreenAndCamera : MonoBehaviour
     private void ScrollBackground(float amount)
     {
         if (texture == null) return;
-        if (_backgroundMaterial == null) _backgroundMaterial = texture.material;
+        if (_backgroundMaterial == null)
+        {
+            _backgroundMaterial = texture.material;
+            // The level backgrounds aren't tileable and some were imported as Clamp: scrolling
+            // past the edge smeared the last row into streaks. Mirror scrolls without a seam.
+            Texture tex = _backgroundMaterial.mainTexture;
+            if (tex != null && tex.wrapModeV == TextureWrapMode.Clamp) tex.wrapModeV = TextureWrapMode.Mirror;
+        }
         offset.y += TextureSpeed * amount;
         if (offset.y > 1000f) offset.y -= 1000f;
         _backgroundMaterial.mainTextureOffset = offset;

@@ -73,7 +73,8 @@ public static class HalleyTheme
 
     public static float ScrimAlpha(float requested)
     {
-        return IsBrightLevel ? Mathf.Min(0.85f, requested + 0.25f) : requested;
+        // A light wash over snow turns everything flat grey and unreadable; go properly dark instead.
+        return IsBrightLevel ? Mathf.Clamp(requested + 0.3f, 0.74f, 0.88f) : requested;
     }
 
     /// <summary>
@@ -96,5 +97,21 @@ public static class HalleyTheme
         Color c;
         ColorUtility.TryParseHtmlString(hex, out c);
         return c;
+    }
+}
+
+/// <summary>HUD colours that stay readable on bright levels (Iceland): dark ink instead of white.</summary>
+public static class HalleyHudInk
+{
+    public static readonly Color DarkText = new Color(0.05f, 0.09f, 0.2f, 1f);
+    public static readonly Color DarkSecondary = new Color(0.16f, 0.24f, 0.4f, 1f);
+
+    public static Color Text { get { return HalleyTheme.IsBrightLevel ? DarkText : HalleyTheme.Text; } }
+    public static Color Secondary { get { return HalleyTheme.IsBrightLevel ? DarkSecondary : HalleyTheme.TextSecondary; } }
+
+    /// <summary>Deepens bright accent colours (cyan, gold) so they read on snow.</summary>
+    public static Color Readable(Color c)
+    {
+        return HalleyTheme.IsBrightLevel ? Color.Lerp(c, new Color(0.02f, 0.06f, 0.18f, c.a), 0.45f) : c;
     }
 }

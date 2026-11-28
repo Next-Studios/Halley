@@ -14,8 +14,14 @@ public static class Run
     public static int Score;
     /// <summary>Rows passed close to a bar, in a row.</summary>
     public static int NearMissCombo;
-    public static bool HasShield;
+    /// <summary>Seconds of shield left (0 = none). Counts down while flying.</summary>
+    public static float ShieldTimeLeft;
+    /// <summary>Full length of the current shield, for the HUD timer.</summary>
+    public static float ShieldDuration;
+    public static bool HasShield { get { return ShieldTimeLeft > 0f; } }
     public static int DoubleCoinPassesLeft;
+    /// <summary>Rows the current double-coins pickup started with, for the HUD timer.</summary>
+    public static int DoubleCoinPassesTotal;
     /// <summary>Seconds of actual flying (excludes the hold screen and the continue offer).</summary>
     public static float FlightTime;
 
@@ -39,8 +45,10 @@ public static class Run
         Economy = new RunEconomy(Rules.CoinMultiplier, Rules.PassesPerCoin);
         Score = 0;
         NearMissCombo = 0;
-        HasShield = false;
+        ShieldTimeLeft = 0f;
+        ShieldDuration = 0f;
         DoubleCoinPassesLeft = 0;
+        DoubleCoinPassesTotal = 0;
         FlightTime = 0f;
     }
 
@@ -58,6 +66,6 @@ public static class Run
     private static void ResetStatics()
     {
         Economy = null; Rules = null; LastRunCoins = 0; HasPlayed = false; Finished = false;
-        Score = 0; NearMissCombo = 0; HasShield = false; DoubleCoinPassesLeft = 0; FlightTime = 0f;
+        Score = 0; NearMissCombo = 0; ShieldTimeLeft = 0f; ShieldDuration = 0f; DoubleCoinPassesLeft = 0; DoubleCoinPassesTotal = 0; FlightTime = 0f;
     }
 }

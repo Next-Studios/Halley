@@ -1,9 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// Trail shop. The trail previews themselves are world-space objects
-/// (Main Camera/Trail pre), so this screen keeps its middle transparent and
-/// steps through them with the arrows.
+/// Trail shop. The selected trail flies a figure-eight behind this screen
+/// (TrailShowcase, world space), so the middle stays transparent; the
+/// arrows step through TrailCatalog.
 /// </summary>
 public class HalleyShopScreen : HalleyScreen
 {

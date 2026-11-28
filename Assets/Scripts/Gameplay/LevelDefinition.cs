@@ -31,6 +31,14 @@ public class LevelDefinition : ScriptableObject
     public Sprite Poster;
     public Sprite Title;
 
+    [Header("Ambience (added on top of the level art)")]
+    [Tooltip("Glow behind the bars and on the gap edges.")]
+    [Range(0f, 1f)] public float BarGlow = 0.5f;
+    [Tooltip("Darkened, tinted screen edges.")]
+    [Range(0f, 1f)] public float Vignette = 0.55f;
+    [Tooltip("Soft out-of-focus lights drifting behind the bars.")]
+    [Range(0f, 2f)] public float Bokeh = 1f;
+
     [Header("Rules")]
     public LevelRules Rules = new LevelRules();
 }
