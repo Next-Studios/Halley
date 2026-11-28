@@ -64,6 +64,28 @@ After pulling these changes, run them in this order with `MainScene` open:
 
 Trails live in `TrailCatalog.cs` (code, append only). Each one is a look layered on one of the five comet prefabs: a gradient ribbon, a core glow, optional sparkles, and recoloured particles (`TrailStyle`). The original five now have ribbons and glows. The new ones are Aurora (1,200), Plasma (2,000), Gold rush (2,600), Void (3,200) and Rainbow (4,000). The shop previews the selected trail live (`TrailShowcase`).
 
+## Art sources (CC0)
+
+The level backgrounds, bars, particles and trail sprites use free CC0 (public domain) art. Sources and authors are listed in `Assets/Art/External/LICENSES.md`:
+
+- **ambientCG** (Lava001, Lava004, Ice003, Snow010A, Tiles072)
+- **Screaming Brain Studios** (Seamless Abstract and Space packs)
+- **Kenney** (Particle Pack and Smoke Particles)
+
+Only the files actually used are in the project. Runtime sprites are in `Assets/Resources/Halley/Fx` and are loaded through `FxArt`. Source textures for the levels are in `Assets/Art/External`.
+
+**Halley > Build Levels** paints every level's background and bars from these textures, so all five levels share one style (`HalleyLevelArt.cs`, applied once per level through `ArtVersion`):
+
+- **Backgrounds** are graded to the level's palette and stay seamless for scrolling.
+- **Bars** are textured and rounded, with bevel lighting, a bright rim and a glow:
+  - World of Color: candy bars
+  - Hell: molten lava
+  - Iceland: ice with a snow cap
+  - Deep Space: nebula crystal
+  - Neon Hive: violet hex panels
+
+The original prefabs are left untouched.
+
 ## Rendering (URP)
 
 The project is moving off the deprecated Built-in Render Pipeline. URP 17.6 is in `Packages/manifest.json`. Run **Halley > Rendering > Switch to URP** once. It:

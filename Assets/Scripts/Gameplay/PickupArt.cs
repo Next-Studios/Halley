@@ -268,7 +268,7 @@ public class ShieldBubble : MonoBehaviour
     {
         _glow = PickupArt.Layer(transform, "Glow", PickupArt.Glow, new Color(0.43f, 0.91f, 0.95f, 0.35f), 1.6f, 58);
         _bubble = PickupArt.Layer(transform, "Bubble", PickupArt.Bubble, new Color(0.7f, 0.97f, 1f, 0.9f), 1f, 60);
-        _ring = PickupArt.Layer(transform, "Ring", PickupArt.DashRing, new Color(0.6f, 0.95f, 1f, 0.8f), 1.12f, 61);
+        _ring = PickupArt.Layer(transform, "Ring", FxArt.RingSprite, new Color(0.6f, 0.95f, 1f, 0.8f), 1.35f, 61);
     }
 
     private void Update()

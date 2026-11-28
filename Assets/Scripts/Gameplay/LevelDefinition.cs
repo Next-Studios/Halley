@@ -53,6 +53,8 @@ public class LevelDefinition : ScriptableObject
     public AmbienceStyle Extras = AmbienceStyle.None;
     [Tooltip("Set by Halley > Build Levels when it applies its look presets; bump to re-apply.")]
     [HideInInspector] public int LookVersion;
+    [Tooltip("Set by Halley > Build Levels when it assigns its painted backgrounds and bars; bump to re-apply.")]
+    [HideInInspector] public int ArtVersion;
 
     [Header("Rules")]
     public LevelRules Rules = new LevelRules();

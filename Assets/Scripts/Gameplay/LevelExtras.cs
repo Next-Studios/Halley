@@ -36,7 +36,7 @@ public class LevelExtras
         {
             case AmbienceStyle.Prism:
             {
-                ParticleSystem blobs = Layer(root, "PrismBlobs", PickupArt.Glow.texture, BackDepth, true, -7);
+                ParticleSystem blobs = Layer(root, "PrismBlobs", FxArt.BigLight, BackDepth, true, -7);
                 ParticleSystem.MainModule m = blobs.main;
                 m.startLifetime = 9f;
                 m.startSize = new ParticleSystem.MinMaxCurve(2.2f, 4f);
@@ -54,7 +54,7 @@ public class LevelExtras
             }
             case AmbienceStyle.Embers:
             {
-                ParticleSystem embers = Layer(root, "Embers", PickupArt.Disc.texture, BackDepth, true, -6);
+                ParticleSystem embers = Layer(root, "Embers", FxArt.SoftDot, BackDepth, true, -6);
                 ParticleSystem.MainModule m = embers.main;
                 m.startLifetime = new ParticleSystem.MinMaxCurve(3f, 5f);
                 m.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.16f);
@@ -77,7 +77,7 @@ public class LevelExtras
             case AmbienceStyle.Snow:
             {
                 Color flake = def.BrightBackground ? new Color(0.55f, 0.7f, 0.95f, 0.7f) : new Color(1f, 1f, 1f, 0.8f);
-                ParticleSystem far = Layer(root, "SnowFar", PickupArt.Disc.texture, BackDepth, false, -6);
+                ParticleSystem far = Layer(root, "SnowFar", FxArt.SoftDot, BackDepth, false, -6);
                 ParticleSystem.MainModule m = far.main;
                 m.startLifetime = 7f;
                 m.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.1f);
@@ -87,7 +87,7 @@ public class LevelExtras
                 Noise(far, 0.4f);
                 far.Play();
 
-                ParticleSystem near = Layer(root, "SnowNear", PickupArt.Disc.texture, FrontDepth, false, 20);
+                ParticleSystem near = Layer(root, "SnowNear", FxArt.Puff, FrontDepth, false, 20);
                 ParticleSystem.MainModule n = near.main;
                 n.startLifetime = 4f;
                 n.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.55f);
@@ -101,7 +101,7 @@ public class LevelExtras
             }
             case AmbienceStyle.Stars:
             {
-                ParticleSystem stars = Layer(root, "Twinkle", PickupArt.Sparkle.texture, BackDepth, true, -6);
+                ParticleSystem stars = Layer(root, "Twinkle", FxArt.Star, BackDepth, true, -6);
                 ParticleSystem.MainModule m = stars.main;
                 m.startLifetime = new ParticleSystem.MinMaxCurve(1.5f, 3f);
                 m.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.25f);
@@ -114,7 +114,7 @@ public class LevelExtras
                 Drift(stars, -0.3f, 0f);
                 stars.Play();
 
-                ParticleSystem shooting = Layer(root, "ShootingStars", PickupArt.Disc.texture, BackDepth - 10f, true, -5);
+                ParticleSystem shooting = Layer(root, "ShootingStars", FxArt.SoftDot, BackDepth - 10f, true, -5);
                 ParticleSystem.MainModule sm = shooting.main;
                 sm.startLifetime = 0.7f;
                 sm.startSpeed = 0f;

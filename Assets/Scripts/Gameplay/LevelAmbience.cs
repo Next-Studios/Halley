@@ -93,7 +93,7 @@ public class LevelAmbience : MonoBehaviour
 
         var renderer = go.GetComponent<ParticleSystemRenderer>();
         Shader shader = Shader.Find("Sprites/Default");
-        Material bokehMat = bright ? FxMaterials.Alpha(PickupArt.Disc.texture) : FxMaterials.Additive(PickupArt.Disc.texture);
+        Material bokehMat = bright ? FxMaterials.Alpha(FxArt.SoftDot) : FxMaterials.Additive(FxArt.SoftDot);
         if (bokehMat != null) renderer.sharedMaterial = bokehMat;
         else if (shader != null) renderer.sharedMaterial = new Material(shader) { mainTexture = PickupArt.Disc.texture };
         renderer.sortingOrder = -6;

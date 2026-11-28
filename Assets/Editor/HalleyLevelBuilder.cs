@@ -46,6 +46,10 @@ public static class HalleyLevelBuilder
 
         _report = new StringBuilder();
         Line("Halley level build  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+
+        // The CC0 art may have been imported before HalleyArtImport existed: reimport so its rules apply.
+        foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Halley/Fx", "Assets/Art/External" }))
+            AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
         EnsureFolder(DefinitionFolder);
         EnsureFolder(GeneratedFolder);
         EnsureFolder(CatalogFolder);
@@ -75,6 +79,9 @@ public static class HalleyLevelBuilder
             NewLevel("4 Neon Hive", "Neon Hive", 3500, "Expert", "#FF2BD6", NeonHiveRules(),
                 "Neon Hive Block", "Neon Hive Background", "Neon Hive Embers", "Assets/Audio/Musics/Bizz.mp3", "Neon Hive Poster"),
         };
+
+        Section("Level art (CC0 textures, see Assets/Art/External/LICENSES.md)");
+        for (int i = 0; i < defs.Count; i++) LevelArt.Apply(defs[i], i, GeneratedFolder, Line);
 
         Section("Looks");
         for (int i = 0; i < defs.Count; i++) ApplyLook(defs[i], i);

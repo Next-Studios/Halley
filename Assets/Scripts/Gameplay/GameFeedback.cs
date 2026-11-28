@@ -216,13 +216,8 @@ public class GameFeedback : MonoBehaviour
         drag.drag = 3f;
 
         var renderer = go.GetComponent<ParticleSystemRenderer>();
-        Shader shader = Shader.Find("Sprites/Default");
-        if (shader != null)
-        {
-            var material = new Material(shader);
-            material.mainTexture = PickupArt.Coin.texture;
-            renderer.sharedMaterial = material;
-        }
+        Material burst = FxMaterials.Additive(FxArt.Star);   // Kenney star sprites, additive when URP is set up
+        if (burst != null) renderer.sharedMaterial = burst;
         renderer.sortingOrder = 70;
         ps.Play();
         return ps;

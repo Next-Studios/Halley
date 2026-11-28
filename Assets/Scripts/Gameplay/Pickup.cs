@@ -51,8 +51,8 @@ public class Pickup : MonoBehaviour
         _visual = new GameObject("Visual").transform;
         _visual.SetParent(transform, false);
 
-        _glow = PickupArt.Layer(_visual, "Glow", PickupArt.Glow, new Color(tint.r, tint.g, tint.b, 0.55f), 2.4f, 48);
-        _ringSprite = PickupArt.Layer(_visual, "Ring", PickupArt.DashRing, new Color(tint.r, tint.g, tint.b, 0.9f), 1.35f, 49);
+        _glow = PickupArt.Layer(_visual, "Glow", FxArt.GlowSprite, new Color(tint.r, tint.g, tint.b, 0.55f), 2.4f, 48);
+        _ringSprite = PickupArt.Layer(_visual, "Ring", FxArt.CompassSprite, new Color(tint.r, tint.g, tint.b, 0.95f), 1.6f, 49);
         _ring = _ringSprite.transform;
         _emblem = PickupArt.Layer(_visual, "Emblem", Kind == PickupKind.Shield ? PickupArt.ShieldEmblem : PickupArt.CoinEmblem, Color.white, 1f, 50);
 
@@ -61,7 +61,7 @@ public class Pickup : MonoBehaviour
         _sparkles = new SpriteRenderer[3];
         for (int i = 0; i < _sparkles.Length; i++)
         {
-            _sparkles[i] = PickupArt.Layer(_orbit, "Sparkle", PickupArt.Sparkle, Color.Lerp(tint, Color.white, 0.6f), 0.28f, 51);
+            _sparkles[i] = PickupArt.Layer(_orbit, "Sparkle", FxArt.StarSprite, Color.Lerp(tint, Color.white, 0.6f), 0.28f, 51);
             float a = i * Mathf.PI * 2f / _sparkles.Length;
             _sparkles[i].transform.localPosition = new Vector3(Mathf.Cos(a) * 0.82f, Mathf.Sin(a) * 0.82f, 0f);
         }

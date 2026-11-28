@@ -21,8 +21,7 @@ public class TrailStyle : MonoBehaviour
     private SpriteRenderer _headGlow, _lensStar, _voidCore;
     private Transform[] _strands;
     private float[] _strandPhase;
-    private LineRenderer[] _arcs;
-    private float _arcTimer, _glintTimer;
+    private float _glintTimer;
     private bool _visible = true;
 
     public static TrailStyle Apply(GameObject comet, TrailLook look)
@@ -82,29 +81,107 @@ public class TrailStyle : MonoBehaviour
             }
         }
 
-        // Head flare
-        _headGlow = PickupArt.Layer(_fxRoot, "HeadGlow", PickupArt.Glow, WithAlpha(look.Core, 0.85f), look.CoreSize * 2.4f, 4);
-        _lensStar = PickupArt.Layer(_fxRoot, "LensStar", PickupArt.Sparkle, WithAlpha(Color.Lerp(look.Core, Color.white, 0.6f), 0.7f), look.CoreSize * 2.2f, 5);
+        // Signature ribbons drawn with real art (Kenney): flame tongues, electric bolts, speed streak
+        if (look.Fx == TrailFx.Embers)
+            Ribbon(_fxRoot, "FlameRibbon", w * 2.2f, t * 0.9f, new Color(1f, 0.75f, 0.35f, 0.9f), new Color(1f, 0.25f, 0.05f, 0f), FxArt.FlameRibbon, -1);
+        if (look.Fx == TrailFx.Electric)
+            _boltRibbon = Ribbon(_fxRoot, "BoltRibbon", w * 1.6f, t * 0.8f, WithAlpha(Color.Lerp(body, Color.white, 0.6f), 1f), WithAlpha(body, 0f), FxArt.BoltRibbonA, 0);
+        if (look.Fx == TrailFx.Speed)
+            Ribbon(_fxRoot, "SpeedRibbon", w * 1.4f, t * 1.1f, WithAlpha(Color.Lerp(body, Color.white, 0.5f), 0.9f), WithAlpha(body, 0f), FxArt.SpeedRibbon, 0);
+
+        // Head: soft glow, slowly turning light halo, lens flare
+        _headGlow = PickupArt.Layer(_fxRoot, "HeadGlow", FxArt.GlowSprite, WithAlpha(look.Core, 0.9f), look.CoreSize * 2.2f, 4);
+        _halo = PickupArt.Layer(_fxRoot, "Halo", FxArt.HaloSprite, WithAlpha(Color.Lerp(look.Core, Color.white, 0.3f), 0.45f), look.CoreSize * 1.9f, 5);
+        _lensStar = PickupArt.Layer(_fxRoot, "LensFlare", FxArt.FlareSprite, WithAlpha(Color.Lerp(look.Core, Color.white, 0.7f), 0.95f), look.CoreSize * 4.2f, 6);
 
         if (look.Fx == TrailFx.Void)
         {
-            _voidCore = PickupArt.Layer(_fxRoot, "VoidCore", PickupArt.Disc, new Color(0.02f, 0f, 0.06f, 0.95f), 0.9f, 6);
-            PickupArt.Layer(_fxRoot, "VoidRim", PickupArt.Bubble, WithAlpha(look.ParticleA, 0.9f), 1.25f, 7);
+            _voidCore = PickupArt.Layer(_fxRoot, "VoidCore", PickupArt.Disc, new Color(0.02f, 0f, 0.06f, 0.95f), 0.9f, 7);
+            _twirlA = PickupArt.Layer(_fxRoot, "TwirlA", FxArt.TwirlSpriteA, WithAlpha(look.ParticleA, 0.9f), 1.7f, 8).transform;
+            _twirlB = PickupArt.Layer(_fxRoot, "TwirlB", FxArt.TwirlSpriteB, WithAlpha(Color.white, 0.7f), 1.35f, 8).transform;
+        }
+        if (look.Fx == TrailFx.Electric)
+        {
+            _sparkA = PickupArt.Layer(_fxRoot, "SparkA", FxArt.SparkSpriteA, WithAlpha(Color.Lerp(body, Color.white, 0.5f), 1f), 1.6f, 8);
+            _sparkB = PickupArt.Layer(_fxRoot, "SparkB", FxArt.SparkSpriteB, WithAlpha(Color.white, 0.9f), 1.4f, 8);
         }
 
         // Sparkles
         if (look.Sparkles)
-            _effects.Add(Sparkles(look.SparkleA, look.SparkleB, look.Fx == TrailFx.Twinkle ? 1.8f : 1f, look.Fx == TrailFx.Twinkle ? 0.7f : 1f));
+        {
+            Texture2D sparkle = look.Fx == TrailFx.Twinkle ? FxArt.BigStar
+                              : (look.Fx == TrailFx.Aurora || look.Fx == TrailFx.Prism) ? FxArt.Magic
+                              : look.Fx == TrailFx.Glint ? FxArt.BrightStar : FxArt.Star;
+            _effects.Add(Sparkles(sparkle, look.SparkleA, look.SparkleB, look.Fx == TrailFx.Twinkle ? 2.2f : 1.3f, look.Fx == TrailFx.Twinkle ? 0.7f : 1f));
+        }
 
         // Signature effect
         switch (look.Fx)
         {
-            case TrailFx.Embers: _effects.Add(Embers()); break;
+            case TrailFx.Embers: _effects.Add(Embers()); _effects.Add(Flames()); _effects.Add(SmokeTrail(FxArt.Smoke, new Color(0.25f, 0.18f, 0.15f, 0.5f))); break;
             case TrailFx.Confetti: case TrailFx.Prism: _effects.Add(Confetti()); break;
             case TrailFx.Speed: _effects.Add(SpeedLines(body)); break;
-            case TrailFx.Void: _effects.Add(VoidSwirl(look.ParticleA)); break;
-            case TrailFx.Electric: BuildArcs(Color.Lerp(body, Color.white, 0.5f)); break;
+            case TrailFx.Void: _effects.Add(VoidSwirl(look.ParticleA)); _effects.Add(SmokeTrail(FxArt.DarkSmoke, new Color(0.15f, 0.05f, 0.3f, 0.55f))); break;
         }
+    }
+
+    private Transform _twirlA, _twirlB;
+    private SpriteRenderer _halo, _sparkA, _sparkB;
+    private TrailRenderer _boltRibbon;
+    private float _sparkTimer;
+
+    private ParticleSystem Flames()
+    {
+        ParticleSystem ps = NewSystem("Flames", FxArt.Flame, 5);
+        ParticleSystem.MainModule main = ps.main;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.6f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.65f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.8f, 0.4f, 0.9f), new Color(1f, 0.4f, 0.1f, 0.8f));
+        main.gravityModifier = -0.6f;
+        ParticleSystem.EmissionModule em = ps.emission;
+        em.rateOverTime = 18f;
+        em.rateOverDistance = 10f;
+        ParticleSystem.ShapeModule shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = 0.08f;
+        ParticleSystem.ColorOverLifetimeModule col = ps.colorOverLifetime;
+        col.enabled = true;
+        col.color = new ParticleSystem.MinMaxGradient(Fade(1f));
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.2f)));
+        ps.Play();
+        return ps;
+    }
+
+    private ParticleSystem SmokeTrail(Texture2D texture, Color color)
+    {
+        ParticleSystem ps = NewSystem("Smoke", texture, -4, false);
+        ParticleSystem.MainModule main = ps.main;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.25f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.6f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.startColor = color;
+        ParticleSystem.EmissionModule em = ps.emission;
+        em.rateOverTime = 3f;
+        em.rateOverDistance = 5f;
+        ParticleSystem.ShapeModule shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = 0.1f;
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(1f, 1.6f)));
+        ParticleSystem.RotationOverLifetimeModule spin = ps.rotationOverLifetime;
+        spin.enabled = true;
+        spin.z = new ParticleSystem.MinMaxCurve(-1f, 1f);
+        ParticleSystem.ColorOverLifetimeModule col = ps.colorOverLifetime;
+        col.enabled = true;
+        col.color = new ParticleSystem.MinMaxGradient(Fade(1f));
+        ps.Play();
+        return ps;
     }
 
     private void SoftenOwnParticles(TrailLook look)
@@ -131,7 +208,7 @@ public class TrailStyle : MonoBehaviour
     // Pieces
     // =====================================================================
 
-    private void Ribbon(Transform parent, string name, float width, float time, Color head, Color tail, Texture texture, int order)
+    private TrailRenderer Ribbon(Transform parent, string name, float width, float time, Color head, Color tail, Texture texture, int order)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -150,6 +227,7 @@ public class TrailStyle : MonoBehaviour
         r.sharedMaterial = FxMaterials.Additive(texture);
         r.sortingOrder = order;
         _ribbons.Add(r);
+        return r;
     }
 
     private ParticleSystem NewSystem(string name, Texture texture, int order, bool additive = true)
@@ -169,9 +247,9 @@ public class TrailStyle : MonoBehaviour
         return ps;
     }
 
-    private ParticleSystem Sparkles(Color a, Color b, float sizeScale, float rateScale)
+    private ParticleSystem Sparkles(Texture2D texture, Color a, Color b, float sizeScale, float rateScale)
     {
-        ParticleSystem ps = NewSystem("Sparkles", PickupArt.Sparkle.texture, 6);
+        ParticleSystem ps = NewSystem("Sparkles", texture, 6);
         ParticleSystem.MainModule main = ps.main;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.85f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.5f);
@@ -196,7 +274,7 @@ public class TrailStyle : MonoBehaviour
 
     private ParticleSystem Embers()
     {
-        ParticleSystem ps = NewSystem("Embers", PickupArt.Disc.texture, 5);
+        ParticleSystem ps = NewSystem("Embers", FxArt.SoftDot, 5);
         ParticleSystem.MainModule main = ps.main;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.1f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.8f);
@@ -259,7 +337,7 @@ public class TrailStyle : MonoBehaviour
 
     private ParticleSystem SpeedLines(Color c)
     {
-        ParticleSystem ps = NewSystem("SpeedLines", PickupArt.Disc.texture, 4);
+        ParticleSystem ps = NewSystem("SpeedLines", FxArt.SoftDot, 4);
         ParticleSystem.MainModule main = ps.main;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.2f, 0.35f);
         main.startSpeed = 0.01f;
@@ -288,7 +366,7 @@ public class TrailStyle : MonoBehaviour
 
     private ParticleSystem VoidSwirl(Color c)
     {
-        ParticleSystem ps = NewSystem("VoidSwirl", PickupArt.Disc.texture, 5);
+        ParticleSystem ps = NewSystem("VoidSwirl", FxArt.Star, 5);
         ParticleSystem.MainModule main = ps.main;
         main.simulationSpace = ParticleSystemSimulationSpace.Local;   // swirls around the moving core
         main.startLifetime = 0.7f;
@@ -314,49 +392,6 @@ public class TrailStyle : MonoBehaviour
         return ps;
     }
 
-    private void BuildArcs(Color c)
-    {
-        _arcs = new LineRenderer[2];
-        for (int i = 0; i < _arcs.Length; i++)
-        {
-            var go = new GameObject("Arc" + i);
-            go.transform.SetParent(_fxRoot, false);
-            var line = go.AddComponent<LineRenderer>();
-            line.useWorldSpace = false;
-            line.positionCount = 9;
-            line.widthMultiplier = 0.035f;
-            line.widthCurve = new AnimationCurve(new Keyframe(0f, 0.2f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0.2f));
-            line.startColor = WithAlpha(c, 1f);
-            line.endColor = WithAlpha(Color.white, 0.9f);
-            line.numCapVertices = 2;
-            line.alignment = LineAlignment.View;
-            line.sharedMaterial = FxMaterials.Additive(TrailArt.CoreRibbon);
-            line.sortingOrder = 6;
-            _arcs[i] = line;
-        }
-        JitterArcs();
-    }
-
-    private void JitterArcs()
-    {
-        if (_arcs == null) return;
-        foreach (LineRenderer line in _arcs)
-        {
-            bool on = Random.value < 0.75f;
-            line.enabled = on && _visible;
-            if (!on) continue;
-            float start = Random.value * Mathf.PI * 2f;
-            float sweep = Random.Range(1.4f, 2.6f);
-            for (int p = 0; p < line.positionCount; p++)
-            {
-                float k = p / (float)(line.positionCount - 1);
-                float a = start + sweep * k;
-                float r = 0.55f + Random.Range(-0.18f, 0.18f);
-                line.SetPosition(p, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -0.1f));
-            }
-        }
-    }
-
     // =====================================================================
     // Animate
     // =====================================================================
@@ -370,13 +405,24 @@ public class TrailStyle : MonoBehaviour
         if (_headGlow != null)
         {
             float flicker = _look.Fx == TrailFx.Embers ? 0.85f + 0.3f * Mathf.PerlinNoise(t * 9f, 0.3f) : 1f + 0.06f * Mathf.Sin(t * 5f);
-            _headGlow.transform.localScale = Vector3.one * _look.CoreSize * 2.4f * flicker;
+            _headGlow.transform.localScale = Vector3.one * _look.CoreSize * 2.2f * flicker;
         }
         if (_lensStar != null)
         {
-            _lensStar.transform.localRotation = Quaternion.Euler(0f, 0f, t * 25f);
+            _lensStar.transform.localRotation = Quaternion.Euler(0f, 0f, 8f * Mathf.Sin(t * 0.7f));
             float twinkle = 0.85f + 0.15f * Mathf.Sin(t * 7f);
-            _lensStar.transform.localScale = Vector3.one * _look.CoreSize * 2.2f * twinkle;
+            _lensStar.transform.localScale = Vector3.one * _look.CoreSize * 4.2f * twinkle;
+        }
+        if (_halo != null)
+        {
+            _halo.transform.localRotation = Quaternion.Euler(0f, 0f, -t * 40f);
+            float breathe = 1f + 0.08f * Mathf.Sin(t * 3f);
+            _halo.transform.localScale = Vector3.one * _look.CoreSize * 1.9f * breathe;
+        }
+        if (_twirlA != null)
+        {
+            _twirlA.localRotation = Quaternion.Euler(0f, 0f, t * 240f);
+            _twirlB.localRotation = Quaternion.Euler(0f, 0f, -t * 330f);
         }
 
         // Aurora / Prism strands wave side to side.
@@ -387,11 +433,19 @@ public class TrailStyle : MonoBehaviour
                 _strands[i].localPosition = new Vector3(Mathf.Sin(t * 6f + _strandPhase[i]) * amp, Mathf.Cos(t * 4.5f + _strandPhase[i]) * amp * 0.5f, 0f);
             }
 
-        // Plasma arcs re-strike every 50 ms.
-        if (_arcs != null)
+        // Plasma: the sparks re-strike at random angles and the bolt ribbon swaps texture every 60 ms.
+        if (_sparkA != null)
         {
-            _arcTimer -= Time.deltaTime;
-            if (_arcTimer <= 0f) { _arcTimer = 0.05f; JitterArcs(); }
+            _sparkTimer -= Time.deltaTime;
+            if (_sparkTimer <= 0f)
+            {
+                _sparkTimer = 0.06f;
+                _sparkA.enabled = _visible && Random.value < 0.8f;
+                _sparkB.enabled = _visible && Random.value < 0.6f;
+                _sparkA.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+                _sparkB.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+                if (_boltRibbon != null) _boltRibbon.sharedMaterial = FxMaterials.Additive(Random.value < 0.5f ? FxArt.BoltRibbonA : FxArt.BoltRibbonB);
+            }
         }
 
         // Gold rush: a glint flashes on the lens star now and then.
@@ -447,7 +501,6 @@ public class TrailStyle : MonoBehaviour
             e.enabled = visible;
             if (!visible) ps.Clear();
         }
-        if (_arcs != null) foreach (LineRenderer l in _arcs) if (l != null && !visible) l.enabled = false;
     }
 
     /// <summary>Clears the ribbons, e.g. after the comet jumps.</summary>
