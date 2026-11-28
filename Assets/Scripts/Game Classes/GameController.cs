@@ -1,72 +1,110 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-public class GameController : MonoBehaviour {
-    public GameObject[] Block, Particle ,LevelBTN,Textures;
+
+/// <summary>
+/// Dresses the scene for the selected level when it loads: background,
+/// first row, ambient particles, music and old-UI tint.
+///
+/// Levels come from LevelCatalog (Halley > Build Levels). Without a catalog
+/// the arrays below are used, which only hold the original three levels.
+/// </summary>
+public class GameController : MonoBehaviour
+{
+    [Header("Legacy wiring (used only when there's no LevelCatalog)")]
+    public GameObject[] Block, Particle, LevelBTN, Textures;
     public AudioSource[] SFX;
+
+    [Header("Scene")]
     public ScreenAndCamera screenandcamera;
-    public static  bool checker;
-    public static int levelnum ;
     public GameObject camera;
     public Text highscore;
-    GameObject particleingame;
-    GameObject Rendereringame;
     public Image[] UI;
+    [Tooltip("[0] = normal old-UI tint, [1] = tint on bright backgrounds.")]
     public Color[] Color;
     public Text[] Text;
-    private void Awake()
-    {
-        
-    }
+
+    public static bool checker;
+    public static int levelnum;
+
+    private ParticleSystem _ambient;
+
     private void Start()
     {
-        if (PlayerPrefs.GetInt("Level")==2)
+        int level = HalleyStore.CurrentLevel;
+        LevelDefinition def = LevelCatalog.Get(level);
+
+        TintOldUi(def != null ? def.BrightBackground : level == 2);
+        if (highscore != null) highscore.text = highscore.text + " " + Player.HighScore;
+        GameObject button = At(LevelBTN, level);
+        if (button != null) button.SetActive(true);
+
+        // Background
+        GameObject background = Spawn(def != null && def.BackgroundPrefab != null ? def.BackgroundPrefab : At(Textures, level));
+        if (background != null)
         {
-			UI[0].color = UI[1].color = UI[2].color = UI[3].color = UI[4].color = UI[5].color = UI[6].color = UI[7].color = UI[8].color = Text[0].color = Text[1].color = Text[2].color = Text[3].color = Text[4].color = Color[1]= Text[5].color = Color[1]= Text[6].color = Color[1];
+            if (camera != null) background.transform.SetParent(camera.transform, true);
+            if (screenandcamera != null) screenandcamera.texture = background.GetComponentInChildren<Renderer>();
         }
-        else
+
+        // First row, at the prefab's own position (the spawner continues from it)
+        Spawn(def != null && def.BlockPrefab != null ? def.BlockPrefab : At(Block, level));
+
+        // Ambient particles
+        GameObject particles = Spawn(def != null && def.ParticlePrefab != null ? def.ParticlePrefab : At(Particle, level));
+        if (particles != null)
         {
-			UI[0].color = UI[1].color = UI[2].color = UI[3].color = UI[4].color = UI[5].color = UI[6].color = UI[7].color = UI[8].color = Text[0].color = Text[1].color = Text[2].color = Text[3].color = Text[4].color = Color[0]= Text[5].color = Color[0]= Text[6].color = Color[0];
+            if (camera != null) particles.transform.SetParent(camera.transform, true);
+            _ambient = particles.GetComponentInChildren<ParticleSystem>();
+            if (_ambient != null) _ambient.Play();
         }
-        
-        highscore.text =highscore.text + " " + Player.HighScore.ToString();
-        LevelBTN[PlayerPrefs.GetInt("Level")].SetActive(true);
-        Instantiate(Textures[PlayerPrefs.GetInt("Level")]);
-        Rendereringame = GameObject.FindGameObjectWithTag("Texture");
-        screenandcamera.texture = Rendereringame.GetComponent<Renderer>();
-        Instantiate(Block[PlayerPrefs.GetInt("Level")]);
-        Instantiate(Particle[PlayerPrefs.GetInt("Level")]);
-        particleingame = GameObject.FindGameObjectWithTag("Particle");
-        particleingame.transform.parent = camera.transform;
-        Rendereringame.transform.parent = camera.transform;
-        SFX[PlayerPrefs.GetInt("Level")].Play();
-        
-        MakeTrueLevel();
+
+        PlayMusic(def, level);
     }
-    // Update is called once per frame
-    void Update ()
+
+    private void PlayMusic(LevelDefinition def, int level)
     {
-        
-        particleingame.GetComponent<ParticleSystem>().Play();
-        
+        if (SFX != null) foreach (AudioSource s in SFX) if (s != null && s.isPlaying) s.Stop();
+
+        if (def != null && def.Music != null)
+        {
+            // Reuse a scene source so the music keeps its mixer routing (and the mute switch).
+            AudioSource source = At(SFX, Mathf.Min(level, SFX != null ? SFX.Length - 1 : 0));
+            if (source == null) source = gameObject.AddComponent<AudioSource>();
+            source.clip = def.Music;
+            source.volume = def.MusicVolume;
+            source.loop = true;
+            source.Play();
+            return;
+        }
+        AudioSource legacy = At(SFX, level);
+        if (legacy != null) legacy.Play();
     }
+
+    private void TintOldUi(bool bright)
+    {
+        if (Color == null || Color.Length == 0) return;
+        UnityEngine.Color tint = Color[bright && Color.Length > 1 ? 1 : 0];
+        if (UI != null) foreach (Image i in UI) if (i != null) i.color = tint;
+        if (Text != null) foreach (Text t in Text) if (t != null) t.color = tint;
+    }
+
     public void SetLevel(int level = 0)
     {
-        
-        levelnum = level;
+        levelnum = Mathf.Clamp(level, 0, LevelCatalog.Count - 1);
         PlayerPrefs.SetInt("Level", levelnum);
+        PlayerPrefs.Save();
         checker = true;
         SceneManager.LoadScene(0);
     }
-   private void MakeTrueLevel()
+
+    private static GameObject Spawn(GameObject prefab)
     {
-        
-       
-        
+        return prefab != null ? Instantiate(prefab) : null;
     }
-    
 
-
+    private static T At<T>(T[] array, int index) where T : Object
+    {
+        return array != null && index >= 0 && index < array.Length ? array[index] : null;
+    }
 }

@@ -63,7 +63,12 @@ public static class HalleyTheme
     /// </summary>
     public static bool IsBrightLevel
     {
-        get { return PlayerPrefs.GetInt("Level", 0) == 2; }
+        get
+        {
+            int level = PlayerPrefs.GetInt("Level", 0);
+            LevelDefinition def = LevelCatalog.Get(level);
+            return def != null ? def.BrightBackground : level == 2;
+        }
     }
 
     public static float ScrimAlpha(float requested)

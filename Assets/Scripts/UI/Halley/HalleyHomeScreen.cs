@@ -21,9 +21,9 @@ public class HalleyHomeScreen : HalleyScreen
 
     private void Awake()
     {
-        // Player.Start resets "coinplus" to 0 for the new run; Awake runs before
+        // Player.Start begins a new run (clearing LastRunCoins); Awake runs before
         // any Start, so the coins earned in the run that just ended are still here.
-        _lastRunCoins = PlayerPrefs.GetInt("coinplus", 0);
+        _lastRunCoins = Run.LastRunCoins;
         if (PlayButton != null) PlayButton.onClick.AddListener(() => Router.StartRun());
     }
 

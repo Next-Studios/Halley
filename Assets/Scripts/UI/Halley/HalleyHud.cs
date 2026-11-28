@@ -2,10 +2,10 @@ using UnityEngine;
 
 /// <summary>
 /// In-run HUD. The game's own HUD objects keep running underneath (the
-/// gameplay scripts drive them) but are invisible; this mirrors their state
-/// in the new style: score, coins earned this run, the hold-to-start hint and
-/// the rewarded continue offer. Uses unscaled time because the game sets
-/// timeScale to 0 while the continue offer is up.
+/// gameplay scripts drive them) but are invisible; this draws the run in
+/// the new style: score, coins this run, callouts (near miss, milestones,
+/// pickups, "Hold!"), power-up status, the rewarded continue offer and the
+/// results screen. Uses unscaled time because the continue offer pauses time.
 /// </summary>
 public class HalleyHud : MonoBehaviour
 {
@@ -21,6 +21,11 @@ public class HalleyHud : MonoBehaviour
     public CanvasGroup CoinsGroup;
     public TMPro.TextMeshProUGUI CoinsLabel;
 
+    [Header("Callouts and status")]
+    public TMPro.TextMeshProUGUI CalloutLabel;
+    public TMPro.TextMeshProUGUI StatusLabel;
+    public UnityEngine.UI.Image Flash;
+
     [Header("Hold to start")]
     public CanvasGroup HoldHint;
     public RectTransform HoldPulse;
@@ -33,12 +38,34 @@ public class HalleyHud : MonoBehaviour
     public UnityEngine.UI.Button WatchButton;
     public UnityEngine.UI.Button DeclineButton;
 
+    [Header("Results")]
+    public CanvasGroup ResultsGroup;
+    public RectTransform ResultsCard;
+    public TMPro.TextMeshProUGUI ResultsTitle;
+    public TMPro.TextMeshProUGUI ResultsScore;
+    public TMPro.TextMeshProUGUI ResultsBest;
+    public TMPro.TextMeshProUGUI ResultsCoins;
+    public UnityEngine.UI.Button RetryButton;
+    public UnityEngine.UI.Button HomeButton;
+
     private int _shownScore = -1;
     private int _startBest = -1;
     private int _shownCoins = -1;
     private float _pop;
     private float _coinPop;
     private float _adWaitUntil;
+    private UnityEngine.UI.Image _holdPulseImage;
+
+    private string _callout = "";
+    private Color _calloutColor = Color.white;
+    private float _calloutTime = -1f;
+    private float _calloutHold;
+    private bool _grace;
+    private float _flash;
+
+    private bool _resultsShown;
+    private float _resultsTime;
+    private RunSummary _summary;
 
     private HalleyGameBridge Bridge { get { return Router != null ? Router.Bridge : null; } }
 
@@ -48,7 +75,12 @@ public class HalleyHud : MonoBehaviour
         Group.blocksRaycasts = false;
         SetGroup(ContinueGroup, 0f, false);
         SetGroup(HoldHint, 0f, false);
+        SetGroup(ResultsGroup, 0f, false);
         if (CoinsGroup != null) CoinsGroup.alpha = 0f;
+        if (CalloutLabel != null) CalloutLabel.alpha = 0f;
+        if (StatusLabel != null) StatusLabel.text = "";
+        if (Flash != null) Flash.color = new Color(1f, 1f, 1f, 0f);
+        if (HoldPulse != null) _holdPulseImage = HoldPulse.GetComponent<UnityEngine.UI.Image>();
 
         WatchButton.onClick.AddListener(() =>
         {
@@ -59,7 +91,95 @@ public class HalleyHud : MonoBehaviour
             Bridge.ContinueWithAd();
         });
         DeclineButton.onClick.AddListener(() => { if (Bridge != null) Bridge.DeclineContinue(); });
+        if (RetryButton != null) RetryButton.onClick.AddListener(() => UIHandler.Reload(true));
+        if (HomeButton != null) HomeButton.onClick.AddListener(() => UIHandler.Reload(false));
     }
+
+    private void OnEnable()
+    {
+        GameEvents.Scored += OnScored;
+        GameEvents.Milestone += OnMilestone;
+        GameEvents.GraceChanged += OnGrace;
+        GameEvents.PickedUp += OnPickedUp;
+        GameEvents.ShieldBroken += OnShieldBroken;
+        // Only take over the end of the run if this HUD has a results screen.
+        if (ResultsGroup != null) GameEvents.ResultsPresenter = ShowResults;
+    }
+
+    private void OnDisable()
+    {
+        GameEvents.Scored -= OnScored;
+        GameEvents.Milestone -= OnMilestone;
+        GameEvents.GraceChanged -= OnGrace;
+        GameEvents.PickedUp -= OnPickedUp;
+        GameEvents.ShieldBroken -= OnShieldBroken;
+        if (GameEvents.ResultsPresenter == (System.Func<RunSummary, bool>)ShowResults) GameEvents.ResultsPresenter = null;
+    }
+
+    // ---- Events -------------------------------------------------------------------
+
+    private void OnScored(int score, bool nearMiss, int combo)
+    {
+        if (!nearMiss) return;
+        Callout(combo > 1 ? "Close!  x" + combo : "Close!", HalleyTheme.Accent, 0.7f);
+    }
+
+    private void OnMilestone(int score)
+    {
+        Callout(score.ToString(), HalleyTheme.Coin, 0.9f);
+        _flash = 0.35f;
+    }
+
+    private void OnGrace(bool lifted)
+    {
+        _grace = lifted;
+        if (lifted) Callout("Hold!", HalleyTheme.Danger, 10f);
+        else if (_callout == "Hold!") _calloutHold = 0f;
+    }
+
+    private void OnPickedUp(PickupKind kind)
+    {
+        Callout(kind == PickupKind.Shield ? "Shield" : "Double coins", kind == PickupKind.Shield ? HalleyTheme.Accent : HalleyTheme.Coin, 0.8f);
+    }
+
+    private void OnShieldBroken(Vector3 at)
+    {
+        Callout("Saved!", HalleyTheme.Accent, 0.7f);
+        _flash = 0.25f;
+    }
+
+    private void Callout(string text, Color color, float hold)
+    {
+        _callout = text;
+        _calloutColor = color;
+        _calloutTime = 0f;
+        _calloutHold = hold;
+        if (CalloutLabel != null) { CalloutLabel.text = text; CalloutLabel.color = color; }
+    }
+
+    private bool ShowResults(RunSummary summary)
+    {
+        if (ResultsGroup == null) return false;
+        _summary = summary;
+        _resultsShown = true;
+        _resultsTime = 0f;
+        SetGroup(ContinueGroup, 0f, false);
+        if (ResultsTitle != null)
+        {
+            ResultsTitle.text = summary.NewBest ? "New best!" : "Run over";
+            ResultsTitle.color = summary.NewBest ? HalleyTheme.Coin : HalleyTheme.Text;
+        }
+        if (ResultsScore != null) ResultsScore.text = "0";
+        if (ResultsBest != null) ResultsBest.text = "Best  " + HalleyTheme.Number(summary.Best);
+        if (ResultsCoins != null)
+        {
+            string mult = summary.CoinMultiplier > 1.01f ? "   (x" + summary.CoinMultiplier.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " level bonus)" : "";
+            ResultsCoins.text = "+" + HalleyTheme.Number(summary.Coins) + " coins" + mult;
+        }
+        return true;
+    }
+
+    // ---- Frame --------------------------------------------------------------------
 
     private void Update()
     {
@@ -70,7 +190,9 @@ public class HalleyHud : MonoBehaviour
         if (!running || Bridge == null) { Group.blocksRaycasts = false; return; }
         Group.blocksRaycasts = true;
 
-        if (_startBest < 0) _startBest = PlayerPrefs.GetInt("HighScore", 0);
+        if (_resultsShown) { UpdateResults(dt); return; }
+
+        if (_startBest < 0) _startBest = RunBootstrap.BestAtSceneLoad;
 
         // Score with a small pop on every point
         int score = Player.score;
@@ -89,7 +211,7 @@ public class HalleyHud : MonoBehaviour
         BestLabel.color = newBest ? HalleyTheme.Accent : HalleyTheme.WithAlpha(HalleyTheme.TextSecondary, 0.85f);
 
         // Coins earned this run
-        int coins = PlayerPrefs.GetInt("coinplus", 0);
+        int coins = Run.CoinsThisRun;
         if (coins != _shownCoins)
         {
             if (_shownCoins >= 0 && coins > _shownCoins) _coinPop = 1f;
@@ -104,6 +226,15 @@ public class HalleyHud : MonoBehaviour
             CoinsGroup.transform.localScale = new Vector3(c, c, 1f);
         }
 
+        UpdateCallout(dt);
+        UpdateStatus();
+
+        if (Flash != null)
+        {
+            _flash = Mathf.MoveTowards(_flash, 0f, dt * 1.6f);
+            Flash.color = new Color(1f, 1f, 1f, _flash);
+        }
+
         // Hold-to-start hint
         bool hold = Bridge.IsWaitingForHold && !Bridge.IsContinueOffered;
         HoldHint.alpha = Mathf.MoveTowards(HoldHint.alpha, hold ? 1f : 0f, dt * 5f);
@@ -111,8 +242,7 @@ public class HalleyHud : MonoBehaviour
         {
             float k = (Time.unscaledTime * 0.8f) % 1f;
             HoldPulse.localScale = Vector3.one * (0.6f + k * 0.7f);
-            var img = HoldPulse.GetComponent<UnityEngine.UI.Image>();
-            if (img != null) img.color = HalleyTheme.WithAlpha(HalleyTheme.Text, 0.5f * (1f - k));
+            if (_holdPulseImage != null) _holdPulseImage.color = HalleyTheme.WithAlpha(HalleyTheme.Text, 0.5f * (1f - k));
         }
 
         // Rewarded continue
@@ -131,6 +261,62 @@ public class HalleyHud : MonoBehaviour
             CountdownFill.fillAmount = Bridge.ContinueTimeLeft;
             ContinueScore.text = score.ToString();
         }
+    }
+
+    private void UpdateCallout(float dt)
+    {
+        if (CalloutLabel == null) return;
+        if (_calloutTime < 0f) { CalloutLabel.alpha = 0f; return; }
+
+        _calloutTime += dt;
+        if (_grace && _callout == "Hold!")
+        {
+            // Pulses until the finger comes back.
+            float p = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 18f);
+            CalloutLabel.alpha = 0.6f + 0.4f * p;
+            CalloutLabel.rectTransform.localScale = Vector3.one * (1f + 0.08f * p);
+            return;
+        }
+
+        const float pop = 0.12f, fade = 0.3f;
+        float scale = _calloutTime < pop ? Mathf.Lerp(1.35f, 1f, HalleyScreen.EaseOut(_calloutTime / pop)) : 1f;
+        float alpha = _calloutTime < _calloutHold ? 1f : 1f - (_calloutTime - _calloutHold) / fade;
+        CalloutLabel.rectTransform.localScale = new Vector3(scale, scale, 1f);
+        CalloutLabel.alpha = Mathf.Clamp01(alpha);
+        if (alpha <= 0f) _calloutTime = -1f;
+    }
+
+    private void UpdateStatus()
+    {
+        if (StatusLabel == null) return;
+        string text = "";
+        if (Run.HasShield) text = "Shield";
+        if (Run.DoubleCoinPassesLeft > 0) text += (text.Length > 0 ? "    " : "") + "2x coins  " + Run.DoubleCoinPassesLeft;
+        if (StatusLabel.text != text) StatusLabel.text = text;
+    }
+
+    private void UpdateResults(float dt)
+    {
+        _resultsTime += dt;
+        float a = Mathf.Clamp01(_resultsTime / 0.25f);
+        ResultsGroup.alpha = a;
+        ResultsGroup.blocksRaycasts = true;
+        ResultsGroup.interactable = a > 0.6f;
+        SetGroup(ContinueGroup, 0f, false);
+        HoldHint.alpha = 0f;
+        if (CalloutLabel != null) CalloutLabel.alpha = 0f;
+        if (ResultsCard != null)
+        {
+            float cs = Mathf.Lerp(0.92f, 1f, HalleyScreen.EaseOut(a));
+            ResultsCard.localScale = new Vector3(cs, cs, 1f);
+        }
+        // Count the score up.
+        if (ResultsScore != null)
+        {
+            float k = HalleyScreen.EaseOut(Mathf.Clamp01((_resultsTime - 0.15f) / 0.6f));
+            ResultsScore.text = Mathf.RoundToInt(_summary.Score * k).ToString();
+        }
+        if (Input.GetKeyDown(KeyCode.Escape)) UIHandler.Reload(false);
     }
 
     private static void SetGroup(CanvasGroup g, float alpha, bool interactive)

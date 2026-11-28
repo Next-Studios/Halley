@@ -1,94 +1,78 @@
-﻿using UnityEngine;
-using TapsellSDK;
+﻿using TapsellSDK;
+using UnityEngine;
 using UnityEngine.UI;
 
-public class AD : MonoBehaviour {
-	public int coin;
+/// <summary>Menu rewarded video: watch it, get <see cref="coin"/> coins.</summary>
+public class AD : MonoBehaviour
+{
+    public int coin;
     private enum MobileRotation { LockedPortrait, LockedLandscape, Unlocked, ReversedPortrait, ReversedLandscape }
 
-    //On Inspector
-    [SerializeField]
-    private string zoneID;
-    [SerializeField]
-    private bool cashed, EnableBack, ImmersiveMode;
-    [SerializeField]
-    private MobileRotation Rotation;
-    [SerializeField]
-    private Text CoinText;
+    [SerializeField] private string zoneID;
+    [SerializeField] private bool cashed;
+    [Tooltip("Stop the Android Back button from closing the ad.")]
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("EnableBack")] private bool DisableBack;
+    [SerializeField] private bool ImmersiveMode;
+    [SerializeField] private MobileRotation Rotation = MobileRotation.LockedPortrait;
+    [SerializeField] private Text CoinText;
 
-    //Private Variables
     private TapsellAd adID = null;
-    private bool created = false;
+    private bool _requesting;
 
     /// <summary>True when a rewarded video is loaded and ShowAd() will play it.</summary>
     public bool IsReady { get { return adID != null; } }
 
-    void Start () {
-
-        Tapsell.SetRewardListener((TapsellAdFinishedResult result) =>
-        {
-            if (result.completed && result.rewarded)
-            {
-                AchiveThat(coin);
-            }
-        }
-        );
-
+    private void Start()
+    {
+        AdService.SetRewardHandler(zoneID, () => { AchiveThat(coin); RequestAd(); });
         RequestAd();
     }
 
     public void RequestAd()
     {
-        Tapsell.RequestAd(this.zoneID, this.cashed,
-            (TapsellAd result) =>
-            {
-                // onAdAvailable
-
-                adID = result;
-            },
-            (string zone) =>
-            {
-                // onNoAdAvailable
-            },
-            (TapsellError error) =>
-            {
-                // onError
-                Debug.Log(error.message);
-            },
-            (string zone) =>
-            {
-                // onNoNetwork
-            },
-            (TapsellAd result) =>
-            {
-                // onExpiring
-
-                adID = null;
-                RequestAd();
-            }
-        );
+        if (_requesting || !AdService.IsInitialized) return;
+        _requesting = true;
+        Tapsell.RequestAd(zoneID, cashed,
+            result => { adID = result; _requesting = false; },
+            zone => { _requesting = false; },
+            error => { _requesting = false; },
+            zone => { _requesting = false; },
+            result => { adID = null; _requesting = false; RequestAd(); });
     }
 
     public void ShowAd()
     {
-        if (adID != null)
-        {
-            TapsellShowOptions options = new TapsellShowOptions();
-            options.backDisabled = this.EnableBack;
-            options.immersiveMode = this.ImmersiveMode;
-            options.showDialog = true;
-            options.rotationMode = TapsellShowOptions.ROTATION_UNLOCKED;
-            Tapsell.ShowAd(adID, options);
-        }
-        else
-        {
-            RequestAd();
-        }
+        if (adID == null) { RequestAd(); return; }
+        TapsellShowOptions options = new TapsellShowOptions();
+        options.backDisabled = DisableBack;
+        options.immersiveMode = ImmersiveMode;
+        options.showDialog = true;
+        options.rotationMode = TapsellRotation((int)Rotation);
+        Tapsell.ShowAd(adID, options);
+        adID = null;   // an ad plays once; the next one is fetched after the reward or when the app regains focus
     }
 
-    public void AchiveThat(int value) {
-        Player.Coin += value;
-        PlayerPrefs.SetInt("Coin", Player.Coin);
-        CoinText.text = PlayerPrefs.GetInt("Coin").ToString();
+    private void OnApplicationFocus(bool focused)
+    {
+        if (focused && adID == null && enabled) RequestAd();
+    }
+
+    /// <summary>Adds coins to the wallet (also used for the social rewards).</summary>
+    public void AchiveThat(int value)
+    {
+        HalleyStore.Add(value);
+        if (CoinText != null) CoinText.text = HalleyStore.Coins.ToString();
+    }
+
+    internal static int TapsellRotation(int rotation)
+    {
+        switch (rotation)
+        {
+            case 0: return TapsellShowOptions.ROTATION_LOCKED_PORTRAIT;
+            case 1: return TapsellShowOptions.ROTATION_LOCKED_LANDSCAPE;
+            case 3: return TapsellShowOptions.ROTATION_LOCKED_REVERSED_PORTRAIT;
+            case 4: return TapsellShowOptions.ROTATION_LOCKED_REVERSED_LANDSCAPE;
+            default: return TapsellShowOptions.ROTATION_UNLOCKED;
+        }
     }
 }

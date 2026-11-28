@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3f65e6c9d306db44a6abeb06e2fae3d, type: 3}
+  m_Name: 4 Neon Hive
+  m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
+  DisplayName: Neon Hive
+  Price: 3500
+  Difficulty: Expert
+  BlockPrefab: {fileID: 1613283886316802, guid: 33a5bf3a7eec8a345be22d935e5fbcf9, type: 3}
+  BackgroundPrefab: {fileID: 1789617514980330, guid: c09be94039b1217429b713d9d87d1974, type: 3}
+  ParticlePrefab: {fileID: 1341078957231048, guid: bd9271d3d641a054d905c45726d121b9, type: 3}
+  Music: {fileID: 8300000, guid: d9daab1a07893c64cbfb74c29efd576b, type: 3}
+  MusicVolume: 0.9
+  AccentColor: {r: 1, g: 0.16862746, b: 0.8392157, a: 1}
+  BrightBackground: 0
+  Poster: {fileID: 21300000, guid: c57a0b14dd4c2ab408ddddfa860424dd, type: 3}
+  Title: {fileID: 0}
+  Rules:
+    StartSpeed: 12.5
+    Acceleration: 0.9
+    MaxSpeed: 20
+    GapStart: 1.95
+    GapMin: 1.5
+    SpacingStart: 7.6
+    SpacingMin: 6.6
+    RampScore: 70
+    MaxLateralStep: 2.2
+    Patterns:
+    - Kind: 0
+      UnlockScore: 0
+      Weight: 1.5
+    - Kind: 1
+      UnlockScore: 0
+      Weight: 1
+    - Kind: 3
+      UnlockScore: 10
+      Weight: 1.2
+    - Kind: 4
+      UnlockScore: 15
+      Weight: 1
+    - Kind: 2
+      UnlockScore: 40
+      Weight: 0.6
+    SliderSpeed: 2.8
+    SliderEase: 1
+    PulseAmount: 0.25
+    PulseHz: 1.1
+    ZigzagRows: 3
+    ZigzagSpacing: 0.55
+    NarrowAmount: 0.25
+    CoinMultiplier: 2.5
+    PassesPerCoin: 2
+    NearMissBonus: 1

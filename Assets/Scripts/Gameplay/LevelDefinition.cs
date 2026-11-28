@@ -1,0 +1,36 @@
+using Halley.Core;
+using UnityEngine;
+
+/// <summary>
+/// One level: its look and its rules. Created by Halley > Build Levels;
+/// tune the numbers in the Inspector. The level's position in
+/// LevelCatalog.Levels is its saved index, so never reorder, only append.
+/// </summary>
+[CreateAssetMenu(menuName = "Halley/Level", fileName = "Level")]
+public class LevelDefinition : ScriptableObject
+{
+    [Header("Store")]
+    public string DisplayName = "Level";
+    public int Price;
+    [Tooltip("Shown on the level card, e.g. Easy, Hard.")]
+    public string Difficulty = "Easy";
+
+    [Header("Look")]
+    [Tooltip("A row of bars. Needs the Blocks component on its root.")]
+    public GameObject BlockPrefab;
+    [Tooltip("Scrolling background. Its Renderer's material offset is animated.")]
+    public GameObject BackgroundPrefab;
+    [Tooltip("Ambient particles parented to the camera.")]
+    public GameObject ParticlePrefab;
+    public AudioClip Music;
+    [Range(0f, 1f)] public float MusicVolume = 1f;
+    [Tooltip("Colour for impact bursts and HUD accents.")]
+    public Color AccentColor = new Color(0.43f, 0.91f, 0.95f);
+    [Tooltip("Bright backgrounds need a heavier menu scrim and dark old-UI text.")]
+    public bool BrightBackground;
+    public Sprite Poster;
+    public Sprite Title;
+
+    [Header("Rules")]
+    public LevelRules Rules = new LevelRules();
+}

@@ -87,6 +87,9 @@ public class HalleyUIRouter : MonoBehaviour
         _current = null;
         Open(Home, false);
         if (Scrim != null) Scrim.color = HalleyTheme.WithAlpha(HalleyTheme.Scrim, _scrimTarget);
+
+        // "Play again" on the results screen reloads the scene and skips the menu.
+        if (RunBootstrap.ConsumeAutoStart()) StartRun();
     }
 
     // ---- Navigation ---------------------------------------------------------------

@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3f65e6c9d306db44a6abeb06e2fae3d, type: 3}
+  m_Name: 3 Deep Space
+  m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
+  DisplayName: Deep Space
+  Price: 2500
+  Difficulty: Tricky
+  BlockPrefab: {fileID: 1613283886316802, guid: 529dc8b5d0f35c44681f6a65a4b97849, type: 3}
+  BackgroundPrefab: {fileID: 1789617514980330, guid: bd8172fd6f993fd4f8921390deb565ef, type: 3}
+  ParticlePrefab: {fileID: 1515102207148786, guid: bb91a194d3e0aa247b1f7810792265ff, type: 3}
+  Music: {fileID: 8300000, guid: c3479ab957b751f499be2f87af918b1e, type: 3}
+  MusicVolume: 0.9
+  AccentColor: {r: 0.7019608, g: 0.53333336, b: 1, a: 1}
+  BrightBackground: 0
+  Poster: {fileID: 21300000, guid: cbe967d35a623f04c988273c9817f82c, type: 3}
+  Title: {fileID: 0}
+  Rules:
+    StartSpeed: 10.5
+    Acceleration: 0.6
+    MaxSpeed: 16
+    GapStart: 2.2
+    GapMin: 1.8
+    SpacingStart: 8.8
+    SpacingMin: 7.6
+    RampScore: 90
+    MaxLateralStep: 2.5
+    Patterns:
+    - Kind: 0
+      UnlockScore: 0
+      Weight: 1.5
+    - Kind: 2
+      UnlockScore: 0
+      Weight: 2.5
+    - Kind: 1
+      UnlockScore: 20
+      Weight: 0.8
+    - Kind: 4
+      UnlockScore: 50
+      Weight: 0.5
+    SliderSpeed: 2.2
+    SliderEase: 1
+    PulseAmount: 0.3
+    PulseHz: 0.75
+    ZigzagRows: 3
+    ZigzagSpacing: 0.55
+    NarrowAmount: 0.28
+    CoinMultiplier: 2
+    PassesPerCoin: 2
+    NearMissBonus: 1

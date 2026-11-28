@@ -337,6 +337,8 @@ public static class HalleyUIFactory
         Place(card.NameLabel.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(296, 6), new Vector2(-296 - 220, 64));
         card.StatusLabel = Label(rt, "Status", "", HalleyTheme.Caption, HalleyTheme.TextSecondary, TextAlignmentOptions.TopLeft);
         Place(card.StatusLabel.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 1), new Vector2(296, -8), new Vector2(-296 - 220, 56));
+        card.DetailLabel = Label(rt, "Detail", "", HalleyTheme.Small, HalleyTheme.TextMuted, TextAlignmentOptions.TopLeft);
+        Place(card.DetailLabel.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 1), new Vector2(296, -62), new Vector2(-296 - 220, 48));
 
         RectTransform price = Rect("Price", rt);
         Place(price, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(220, 64));
@@ -400,6 +402,7 @@ public static class HalleyUIFactory
         SectionLabel(list, "Sound");
         s.MusicToggle = ToggleRow(list, "Music", K.Music);
         s.EffectsToggle = ToggleRow(list, "Sound effects", K.Speaker);
+        s.VibrationToggle = ToggleRow(list, "Vibration", K.Touch);
 
         Spacer(list, 40);
         SectionLabel(list, "NEXT Studios");
@@ -594,8 +597,59 @@ public static class HalleyUIFactory
         Place(holdText.rectTransform, top, top, new Vector2(0.5f, 1), new Vector2(0, -190), new Vector2(700, 60));
         Shadowed(holdText);
 
+        // Callouts: near miss, milestones, pickups, "Hold!"
+        hud.CalloutLabel = Label(safe, "Callout", "", HalleyTheme.Title, HalleyTheme.Accent, TextAlignmentOptions.Center, FontStyles.Bold);
+        Place(hud.CalloutLabel.rectTransform, top, top, new Vector2(0.5f, 0.5f), new Vector2(0, -400), new Vector2(900, 110));
+        Shadowed(hud.CalloutLabel);
+
+        // Active power-ups: top left
+        hud.StatusLabel = Label(safe, "Status", "", HalleyTheme.Caption, HalleyTheme.Accent, TextAlignmentOptions.MidlineLeft);
+        Place(hud.StatusLabel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(HalleyTheme.Gutter, -84), new Vector2(560, 72));
+        Shadowed(hud.StatusLabel);
+
+        // Milestone flash
+        hud.Flash = Img(root.transform, "Flash", null, new Color(1f, 1f, 1f, 0f));
+        Fill(hud.Flash.rectTransform);
+
         BuildContinue(root.transform, hud);
+        BuildResults(root.transform, hud);
         return hud;
+    }
+
+    private static void BuildResults(Transform parent, HalleyHud hud)
+    {
+        RectTransform r = Rect("Results", parent);
+        Fill(r);
+        hud.ResultsGroup = r.gameObject.AddComponent<CanvasGroup>();
+        hud.ResultsGroup.alpha = 0f;
+        hud.ResultsGroup.blocksRaycasts = false;
+        hud.ResultsGroup.interactable = false;
+        Image scrim = Img(r, "Scrim", null, HalleyTheme.WithAlpha(HalleyTheme.Scrim, 0.82f), -1f, true);
+        Fill(scrim.rectTransform);
+
+        RectTransform card = Rect("Card", r);
+        Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 0));
+        var vlg = Column(card, 12, new RectOffset(56, 56, 24, 24));
+        vlg.childAlignment = TextAnchor.UpperCenter;
+        card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        hud.ResultsCard = card;
+
+        hud.ResultsTitle = Label(card, "Title", "Run over", HalleyTheme.Title, HalleyTheme.Text, TextAlignmentOptions.Center);
+        Sized(hud.ResultsTitle.gameObject, -1, 80);
+        hud.ResultsScore = Label(card, "Score", "0", 200f, HalleyTheme.Text, TextAlignmentOptions.Center);
+        Sized(hud.ResultsScore.gameObject, -1, 230);
+        Shadowed(hud.ResultsScore);
+        hud.ResultsBest = Label(card, "Best", "", HalleyTheme.Body, HalleyTheme.TextSecondary, TextAlignmentOptions.Center);
+        Sized(hud.ResultsBest.gameObject, -1, 60);
+        hud.ResultsCoins = Label(card, "Coins", "", HalleyTheme.Body, HalleyTheme.Coin, TextAlignmentOptions.Center);
+        Sized(hud.ResultsCoins.gameObject, -1, 60);
+        Spacer(card, 40);
+
+        TextMeshProUGUI label;
+        hud.RetryButton = PillButton(card, "Retry", "Play again", HalleyTheme.Accent, HalleyTheme.OnAccent, out label, K.Play);
+        Sized(hud.RetryButton.gameObject, -1, HalleyTheme.ButtonHeight);
+        hud.HomeButton = TextButton(card, "Home", "Menu");
+        hud.HomeButton.GetComponentInChildren<TextMeshProUGUI>().color = HalleyTheme.TextSecondary;
     }
 
     private static void BuildContinue(Transform parent, HalleyHud hud)

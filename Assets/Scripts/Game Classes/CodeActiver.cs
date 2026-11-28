@@ -1,23 +1,15 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
-public class CodeActiver : MonoBehaviour {
-	public Player PlayerCode;
-	bool ok = true;
-	// Use this for initialization
-	void Start () 
-	{
-		ok = true;
-	}
-	
-	// Update is called once per frame
-	void Update () 
-	{
-		if (PlayerPrefs.GetString("Watched")== "Yes" && ok == true)
-		{
-			PlayerCode.enabled = true;
-			ok = false;
-		}	
-	}
+/// <summary>Turns the Player back on after a rewarded continue.</summary>
+public class CodeActiver : MonoBehaviour
+{
+    public Player PlayerCode;
+
+    private void OnEnable() { GameEvents.Continued += OnContinued; }
+    private void OnDisable() { GameEvents.Continued -= OnContinued; }
+
+    private void OnContinued()
+    {
+        if (PlayerCode != null) PlayerCode.enabled = true;
+    }
 }

@@ -1,15 +1,15 @@
+using Halley.Core;
 using UnityEngine;
 
 /// <summary>
-/// Coins, catalog and ownership for the menu UI.
+/// Coins, catalog and ownership. Every coin change in the game goes through
+/// here (runs, rewarded videos, social rewards, purchases), so the wallet
+/// can't be overwritten by a stale copy.
 ///
 /// The old code stored trail AND level ownership in the same PlayerPrefs keys
 /// ("0".."4"), so buying one could silently un-buy the other. This store uses
-/// its own keys and migrates the old values once.
-///
-/// Coins are kept in sync with Player.Coin, because Player.EndGo writes
-/// "Player.Coin + run coins" back to PlayerPrefs at the end of every run.
-/// Spending only from PlayerPrefs would be refunded after the next run.
+/// its own keys and migrates the old values once; levels added after 2.1.0
+/// are never unlocked by the old keys (see LegacySave).
 /// </summary>
 public static class HalleyStore
 {
@@ -17,15 +17,21 @@ public static class HalleyStore
     {
         public string Name;
         public int Price;
-        public Item(string name, int price) { Name = name; Price = price; }
+        public string Difficulty;
+        public float CoinMultiplier;
+
+        public Item(string name, int price, string difficulty = "", float coinMultiplier = 1f)
+        {
+            Name = name; Price = price; Difficulty = difficulty; CoinMultiplier = coinMultiplier;
+        }
     }
 
-    // Index = GameController.SetLevel(index) and the order of GameController.Block[].
-    public static readonly Item[] Levels =
+    /// <summary>Used when there is no LevelCatalog yet (index = PlayerPrefs "Level").</summary>
+    private static readonly Item[] OriginalLevels =
     {
-        new Item("World of color", 0),
-        new Item("Hell", 1000),
-        new Item("Iceland", 1750),
+        new Item("World of color", 0, "Easy"),
+        new Item("Hell", 1000, "Hard"),
+        new Item("Iceland", 1750, "Hard"),
     };
 
     // Index = ShopController.enable(index) and ScreenAndCamera.MainPlayer[].
@@ -41,6 +47,37 @@ public static class HalleyStore
     private const string MigratedKey = "halley.store.migrated.v1";
     private const string LevelKey = "halley.level.owned.";
     private const string TrailKey = "halley.trail.owned.";
+
+    // ---- Levels catalog -------------------------------------------------------
+
+    private static Item[] _levels;
+    private static LevelCatalog _levelsFrom;
+    private static int _levelsCount = -1;
+
+    /// <summary>Every level in store order. Index = saved level number.</summary>
+    public static Item[] Levels
+    {
+        get
+        {
+            LevelCatalog catalog = LevelCatalog.Instance;
+            int count = catalog != null && catalog.Levels != null ? catalog.Levels.Length : -1;
+            if (_levels != null && catalog == _levelsFrom && count == _levelsCount) return _levels;
+
+            _levelsFrom = catalog;
+            _levelsCount = count;
+            if (count <= 0) { _levels = OriginalLevels; return _levels; }
+
+            _levels = new Item[count];
+            for (int i = 0; i < count; i++)
+            {
+                LevelDefinition def = catalog.Levels[i];
+                _levels[i] = def == null
+                    ? (i < OriginalLevels.Length ? OriginalLevels[i] : new Item("Level " + (i + 1), 0))
+                    : new Item(def.DisplayName, def.Price, def.Difficulty, def.Rules != null ? def.Rules.CoinMultiplier : 1f);
+            }
+            return _levels;
+        }
+    }
 
     // ---- Coins ----------------------------------------------------------------
 
@@ -59,6 +96,7 @@ public static class HalleyStore
 
     public static void Add(int amount)
     {
+        if (amount <= 0) return;
         SetCoins(Coins + amount);
     }
 
@@ -66,6 +104,7 @@ public static class HalleyStore
     {
         Player.Coin = value;
         PlayerPrefs.SetInt("Coin", value);
+        SaveGuard.Seal();
         PlayerPrefs.Save();
     }
 
@@ -84,9 +123,11 @@ public static class HalleyStore
 
     public static bool TryBuyLevel(int index)
     {
+        if (index < 0 || index >= Levels.Length) return false;
         if (IsLevelOwned(index)) return true;
         if (!TrySpend(Levels[index].Price)) return false;
         PlayerPrefs.SetInt(LevelKey + index, 1);
+        SaveGuard.Seal();
         PlayerPrefs.Save();
         return true;
     }
@@ -106,9 +147,11 @@ public static class HalleyStore
 
     public static bool TryBuyTrail(int index)
     {
+        if (index < 0 || index >= Trails.Length) return false;
         if (IsTrailOwned(index)) return true;
         if (!TrySpend(Trails[index].Price)) return false;
         PlayerPrefs.SetInt(TrailKey + index, 1);
+        SaveGuard.Seal();
         PlayerPrefs.Save();
         return true;
     }
@@ -124,25 +167,31 @@ public static class HalleyStore
     {
         if (PlayerPrefs.GetInt(MigratedKey, 0) == 1) return;
 
-        // Old LevelBuy: index 0 = Hell (level 1), index 1 = Iceland (level 2).
-        for (int level = 1; level < Levels.Length; level++)
-        {
-            if (PlayerPrefs.GetString((level - 1).ToString()) == "LevelBuaght")
-                PlayerPrefs.SetInt(LevelKey + level, 1);
-        }
+        // Only the three original levels ever used the old string keys.
+        foreach (int level in LegacySave.OwnedLevels(PlayerPrefs.GetString, Levels.Length))
+            PlayerPrefs.SetInt(LevelKey + level, 1);
 
-        // Old ShopController: index = trail index.
-        for (int trail = 1; trail < Trails.Length; trail++)
-        {
-            if (PlayerPrefs.GetString(trail.ToString()) == "TrailBuaght")
-                PlayerPrefs.SetInt(TrailKey + trail, 1);
-        }
+        foreach (int trail in LegacySave.OwnedTrails(PlayerPrefs.GetString, Trails.Length))
+            PlayerPrefs.SetInt(TrailKey + trail, 1);
 
         // Whatever is currently in use was obviously owned.
-        PlayerPrefs.SetInt(LevelKey + PlayerPrefs.GetInt("Level", 0), 1);
+        int currentLevel = PlayerPrefs.GetInt("Level", 0);
+        if (currentLevel < LegacySave.OriginalLevelCount) PlayerPrefs.SetInt(LevelKey + currentLevel, 1);
         PlayerPrefs.SetInt(TrailKey + PlayerPrefs.GetInt("Trail", 0), 1);
 
         PlayerPrefs.SetInt(MigratedKey, 1);
+        SaveGuard.Seal();
         PlayerPrefs.Save();
+    }
+
+    /// <summary>Ownership keys, for SaveGuard's checksum.</summary>
+    internal static string OwnershipFingerprint()
+    {
+        var sb = new System.Text.StringBuilder();
+        // Fixed length, so adding levels or trails later doesn't change the fingerprint.
+        for (int i = 0; i < 16; i++) sb.Append(PlayerPrefs.GetInt(LevelKey + i, 0));
+        sb.Append('|');
+        for (int i = 0; i < 16; i++) sb.Append(PlayerPrefs.GetInt(TrailKey + i, 0));
+        return sb.ToString();
     }
 }

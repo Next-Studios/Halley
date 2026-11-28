@@ -170,6 +170,29 @@ public static class HalleyUIBuilder
             Art("Assets/Levels/Iceland/poster/Poster 1.png"),
         };
 
+        // Levels from the catalog (Halley > Build Levels): one card per level, its own poster.
+        LevelCatalog.ClearCache();
+        LevelCatalog catalog = LevelCatalog.Instance;
+        if (catalog != null && catalog.Levels != null && catalog.Levels.Length > 0)
+        {
+            int n = catalog.Levels.Length;
+            var posters = new Sprite[n];
+            var titles = new Sprite[n];
+            for (int i = 0; i < n; i++)
+            {
+                LevelDefinition def = catalog.Levels[i];
+                posters[i] = def != null && def.Poster != null ? def.Poster : (i < kit.LevelPosters.Length ? kit.LevelPosters[i] : null);
+                titles[i] = def != null && def.Title != null ? def.Title : (i < kit.LevelTitles.Length ? kit.LevelTitles[i] : null);
+            }
+            kit.LevelPosters = posters;
+            kit.LevelTitles = titles;
+            Line("Levels: " + n + " from " + LevelCatalog.ResourcePath + ".");
+        }
+        else
+        {
+            Line("Levels: no LevelCatalog yet, using the original 3 (run Halley > Build Levels for all 5).");
+        }
+
         // Sprites from the first build that the new set replaced (now Icon*).
         foreach (string old in new[] { "RoundedOutline", "Check", "Lock", "Chevron" })
         {

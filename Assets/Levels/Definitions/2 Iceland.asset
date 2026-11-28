@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3f65e6c9d306db44a6abeb06e2fae3d, type: 3}
+  m_Name: 2 Iceland
+  m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
+  DisplayName: Iceland
+  Price: 1750
+  Difficulty: Hard
+  BlockPrefab: {fileID: 1601253003331228, guid: 1057d70b6f8a51840840534d444bc279, type: 3}
+  BackgroundPrefab: {fileID: 1785385372588202, guid: 2e511ea70298c154492f9572f1ec4aaf, type: 3}
+  ParticlePrefab: {fileID: 1801185676306448, guid: cf7ee008f199e3a439e53e9683e36d7c, type: 3}
+  Music: {fileID: 8300000, guid: 572a55ca7a432514ebd933a86551caa4, type: 3}
+  MusicVolume: 1
+  AccentColor: {r: 0.62352943, g: 0.9098039, b: 1, a: 1}
+  BrightBackground: 1
+  Poster: {fileID: 21300000, guid: 04f661b7da81b95429cc7bce883ced08, type: 3}
+  Title: {fileID: 21300000, guid: 8771076694b40cf498dedc16cf4aa6a7, type: 3}
+  Rules:
+    StartSpeed: 11
+    Acceleration: 0.6
+    MaxSpeed: 17
+    GapStart: 2
+    GapMin: 1.6
+    SpacingStart: 8
+    SpacingMin: 7
+    RampScore: 80
+    MaxLateralStep: 2.4
+    Patterns:
+    - Kind: 0
+      UnlockScore: 0
+      Weight: 2
+    - Kind: 1
+      UnlockScore: 0
+      Weight: 2
+    - Kind: 4
+      UnlockScore: 25
+      Weight: 0.8
+    SliderSpeed: 3.2
+    SliderEase: 2.5
+    PulseAmount: 0.3
+    PulseHz: 0.9
+    ZigzagRows: 3
+    ZigzagSpacing: 0.55
+    NarrowAmount: 0.3
+    CoinMultiplier: 1.5
+    PassesPerCoin: 2
+    NearMissBonus: 1

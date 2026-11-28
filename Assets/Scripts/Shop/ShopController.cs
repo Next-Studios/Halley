@@ -1,130 +1,123 @@
 ﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-public class ShopController : MonoBehaviour {
-	public Text cointext , Dialog;
-	public ScreenAndCamera screenandcam;
-	bool buying , yestobuy , Dialogbool;
-	public static int _prize , _item = 0 , _coin , lastItem ;
-	public GameObject BuyPanel;
-	public GameObject[] BuyBtn , EnableDeActiver;
-	void Awake ()
-	{
-		
-		buying = yestobuy = false;
-		EnableDeActiver [PlayerPrefs.GetInt("Trail")].SetActive (true);
-		
 
-	}
-	void Start () 
-	{
-        PlayerPrefs.SetString("TrailPlay", "Show");
-        Instantiate (screenandcam.MainPlayer [PlayerPrefs.GetInt("Trail" , lastItem)]);
-		_coin = PlayerPrefs.GetInt ("Coin");
-        
-    }
-	
-	// Update is called once per frame
-	void Update ()
-	{
-		cointext.text = PlayerPrefs.GetInt ("Coin").ToString ();
-		lastItem = PlayerPrefs.GetInt ("Trail");
-		if (PlayerPrefs.GetString ("0") == "TrailBuaght")
-		{
-			BuyBtn [0].SetActive (false);
+/// <summary>
+/// Spawns the equipped trail's comet and shows/hides it behind the menu.
+/// Ownership and coins live in HalleyStore; the Buy methods remain for the
+/// old (hidden) menu's buttons.
+/// </summary>
+public class ShopController : MonoBehaviour
+{
+    public Text cointext, Dialog;
+    public ScreenAndCamera screenandcam;
+    public GameObject BuyPanel;
+    public GameObject[] BuyBtn, EnableDeActiver;
 
-		}
-		if (PlayerPrefs.GetString ("1") == "TrailBuaght")
-		{
-			BuyBtn [1].SetActive (false);
+    public static int _prize, _item = 0, _coin, lastItem;
 
-		}
-		if (PlayerPrefs.GetString ("2") == "TrailBuaght")
-		{
-			BuyBtn [2].SetActive (false);
+    private Transform _player;
+    private bool _visible = true;
+    private int _shownCoins = -1;
+    private static readonly Vector3 ShownScale = new Vector3(0.5f, 0.5f, 0.5f);
 
-		}
-		if (PlayerPrefs.GetString ("3") == "TrailBuaght")
-		{
-			BuyBtn [3].SetActive (false);
-
-		}
-        if (PlayerPrefs.GetString("4") == "TrailBuaght")
-        {
-            BuyBtn[4].SetActive(false);
-
-        }
-        _coin = PlayerPrefs.GetInt ("Coin");
-		if (_coin >=_prize && buying == true && yestobuy == true)
-		{
-			buying = false;
-			yestobuy = false;
-			PlayerPrefs.SetString (_item.ToString(), "TrailBuaght");
-			PlayerPrefs.SetInt ("Coin", PlayerPrefs.GetInt ("Coin") - _prize);
-		}
-		if (_coin < _prize && Dialogbool == true && buying == true) {
-			BuyPanel.SetActive (false);
-			Dialog.text = "Not enough coins";
-			StartCoroutine (NoMoney ());
-			Dialogbool = false;
-			buying = false;
-			yestobuy = false;
-			_item = lastItem;
-		}
-        if (PlayerPrefs.GetString("TrailPlay") == "Hide")
-        {
-            GameObject.FindGameObjectWithTag("Player").transform.localScale = new Vector3(0, 0, 0);
-        }
-        if (PlayerPrefs.GetString("TrailPlay") == "Show")
-        {
-            GameObject.FindGameObjectWithTag("Player").transform.localScale = new Vector3(0.5f, 0.5f, 0.5f);
-        }
-    }
-	public void Buy (int item)
-	{
-		Dialogbool = true;
-		buying = true;
-		_item = item;
-        if (_coin >= _prize)
-        {
-            BuyPanel.SetActive(true);
-        }
-	}
-	public void SetPrize(int prize)
-	{
-		_prize = prize;
-	}
-	public void enable (int item)
-	{
-		_item = item;
-		PlayerPrefs.SetInt ("Trail", _item);
-		Destroy(GameObject.FindGameObjectWithTag("Player"));
-		Instantiate (screenandcam.MainPlayer [_item]);
-		Dialog.text = "Trail equipped!";
-		StartCoroutine (NoMoney ());
-	}
-	public void YesToBuy()
-	{
-		yestobuy = true;
-		BuyPanel.SetActive (false);
-		Dialog.text = "Purchased!";
-		StartCoroutine (NoMoney ());
-	}
-    public void HidePlayer()
+    private void Awake()
     {
-        PlayerPrefs.SetString("TrailPlay", "Hide");
+        int trail = HalleyStore.EquippedTrail;
+        if (EnableDeActiver != null && trail < EnableDeActiver.Length && EnableDeActiver[trail] != null)
+            EnableDeActiver[trail].SetActive(true);
     }
-    public void ShowPlayer()
+
+    private void Start()
     {
-        PlayerPrefs.SetString("TrailPlay", "Show");
+        lastItem = HalleyStore.EquippedTrail;
+        SpawnPlayer(lastItem);
+        RefreshOwned();
     }
 
+    private void LateUpdate()
+    {
+        // The idle animation must not override the menu's show/hide, so apply it every frame.
+        if (_player == null)
+        {
+            GameObject tagged = GameObject.FindGameObjectWithTag("Player");
+            if (tagged == null) return;
+            _player = tagged.transform;
+        }
+        _player.localScale = _visible ? ShownScale : Vector3.zero;
 
-    IEnumerator NoMoney()
-	{
-		yield return new WaitForSeconds (1.8f);
-		Dialog.text = "";
+        int coins = HalleyStore.Coins;
+        if (coins != _shownCoins && cointext != null)
+        {
+            _shownCoins = coins;
+            cointext.text = coins.ToString();
+        }
+    }
 
-	}
+    private void SpawnPlayer(int trail)
+    {
+        if (screenandcam == null || screenandcam.MainPlayer == null || screenandcam.MainPlayer.Length == 0) return;
+        trail = Mathf.Clamp(trail, 0, screenandcam.MainPlayer.Length - 1);
+        GameObject go = Instantiate(screenandcam.MainPlayer[trail]);
+        _player = go.transform;
+        _player.localScale = _visible ? ShownScale : Vector3.zero;
+    }
+
+    /// <summary>Equip a trail and swap the comet.</summary>
+    public void enable(int item)
+    {
+        _item = item;
+        PlayerPrefs.SetInt("Trail", item);
+        PlayerPrefs.Save();
+        if (_player != null) Destroy(_player.gameObject);
+        else { GameObject old = GameObject.FindGameObjectWithTag("Player"); if (old != null) Destroy(old); }
+        SpawnPlayer(item);
+        ShowMessage("Trail equipped!");
+    }
+
+    public void HidePlayer() { _visible = false; }
+    public void ShowPlayer() { _visible = true; }
+
+    // ---- Old menu buttons -------------------------------------------------------
+
+    public void SetPrize(int prize) { _prize = prize; }
+
+    public void Buy(int item)
+    {
+        _item = item;
+        if (HalleyStore.IsTrailOwned(item)) { enable(item); return; }
+        if (item >= 0 && item < HalleyStore.Trails.Length && HalleyStore.Coins >= HalleyStore.Trails[item].Price)
+        {
+            if (BuyPanel != null) BuyPanel.SetActive(true);
+        }
+        else ShowMessage("Not enough coins");
+    }
+
+    public void YesToBuy()
+    {
+        if (BuyPanel != null) BuyPanel.SetActive(false);
+        if (HalleyStore.TryBuyTrail(_item)) { ShowMessage("Purchased!"); RefreshOwned(); }
+        else ShowMessage("Not enough coins");
+    }
+
+    private void RefreshOwned()
+    {
+        if (BuyBtn == null) return;
+        for (int i = 0; i < BuyBtn.Length; i++)
+            if (BuyBtn[i] != null && HalleyStore.IsTrailOwned(i)) BuyBtn[i].SetActive(false);
+    }
+
+    private void ShowMessage(string text)
+    {
+        if (Dialog == null) return;
+        Dialog.text = text;
+        StopAllCoroutines();
+        StartCoroutine(ClearMessage());
+    }
+
+    private IEnumerator ClearMessage()
+    {
+        yield return new WaitForSeconds(1.8f);
+        if (Dialog != null) Dialog.text = "";
+    }
 }

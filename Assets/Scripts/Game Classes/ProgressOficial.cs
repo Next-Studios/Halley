@@ -16,13 +16,11 @@ public class ProgressOficial : MonoBehaviour
     private static float Amount = 100;
     private static float fixedAmount = 0;
     private int zarib = 1;
-    private ProgressBar ProgressLoad;
 
     public bool Done;
 
     void Start()
     {
-        //ProgressLoad = new ProgressBar(LoadingBar, CurrentAmount, Speed, Reverse);
         CanTrustMe = false;
         Done = false;
         fixedAmount = Amount = CurrentAmount;

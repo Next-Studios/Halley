@@ -1,15 +1,12 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
-public class BlockColor : MonoBehaviour {
-
-    void Start () {
-        Invoke("changeColor", 0.5f);
-    }
-
-    private void changeColor()
+/// <summary>Tints a bar sprite with the colour its row picked.</summary>
+public class BlockColor : MonoBehaviour
+{
+    private void Start()
     {
-        GetComponent<SpriteRenderer>().color = Blocks.randBackColor;
+        Blocks row = GetComponentInParent<Blocks>();
+        var sprite = GetComponent<SpriteRenderer>();
+        if (row != null && sprite != null) sprite.color = row.BackColor;
     }
 }

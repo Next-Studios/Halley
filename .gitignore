@@ -53,3 +53,7 @@ TestResults*.xml
 # OS
 .DS_Store
 Thumbs.db
+
+# Unity scene recovery after a crash
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta

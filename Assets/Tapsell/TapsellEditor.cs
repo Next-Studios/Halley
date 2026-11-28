@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using TapsellSimpleJSON;
 using UnityEngine;
+using UnityEngine.Networking;
 
 #if UNITY_EDITOR
 using UnityEditor;
@@ -17,20 +18,23 @@ namespace TapsellSDK.Editor {
 			// Unity 6 blocks plain-HTTP requests, so use HTTPS. The update check is optional:
 			// never let a network failure throw from this static constructor.
 			try {
-				WWW wwwUpdate = new WWW("https://api.tapsell.ir/v2/sdks/unity/versions/latest");
+				UnityWebRequest wwwUpdate = UnityWebRequest.Get("https://api.tapsell.ir/v2/sdks/unity/versions/latest");
+				wwwUpdate.SendWebRequest ();
 				TapsellContinuationManager.StartCoroutine (CheckTapsellUpdate (wwwUpdate), () => wwwUpdate.isDone);
 			} catch (System.Exception e) {
 				Debug.LogWarning ("Tapsell update check skipped: " + e.Message);
 			}
 		}
 
-		static IEnumerator CheckTapsellUpdate (WWW wwwUpdate)
+		static IEnumerator CheckTapsellUpdate (UnityWebRequest wwwUpdate)
 		{
-			yield return wwwUpdate;
-			if (!string.IsNullOrEmpty (wwwUpdate.error)) {
+			while (!wwwUpdate.isDone) yield return null;
+			if (wwwUpdate.result != UnityWebRequest.Result.Success) {
+				wwwUpdate.Dispose ();
 				yield break;
 			}
-			JSONNode node = JSONNode.Parse (wwwUpdate.text);
+			JSONNode node = JSONNode.Parse (wwwUpdate.downloadHandler.text);
+			wwwUpdate.Dispose ();
 			string latestVersion = null;
 
 			if (node != null) {

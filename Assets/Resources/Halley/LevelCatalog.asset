@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6190e9e5662b8e74f9c76008fe9c5d69, type: 3}
+  m_Name: LevelCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::LevelCatalog
+  Levels:
+  - {fileID: 11400000, guid: 994b5c5d614e7c94d8dba74f50827a14, type: 2}
+  - {fileID: 11400000, guid: 72c054ccc5ffcc743bd9f5462552eb4e, type: 2}
+  - {fileID: 11400000, guid: 913030a11737ede47b938261c8999215, type: 2}
+  - {fileID: 11400000, guid: a0c0d9da4357c0344b54eb05fa58ad53, type: 2}
+  - {fileID: 11400000, guid: be60a428f025c06469bed788e45c029c, type: 2}
+  GraceSeconds: 0.3
+  SweptCollision: 1
+  NearMissDistance: 0.25
+  MilestoneEvery: 25
+  HitShake: 0.18
+  HitPause: 0.4
+  PickupChance: 0.12
+  PickupFromScore: 10
+  DoubleCoinPasses: 10

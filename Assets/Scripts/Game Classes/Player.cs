@@ -1,269 +1,337 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using Halley.Core;
+using UnityEngine;
 using UnityEngine.UI;
 using UnityStandardAssets.ImageEffects;
-using System.Collections;
 
+/// <summary>
+/// The comet. Lives on each trail prefab (Assets/Prefabs/Models/Players/0-4),
+/// which ShopController instantiates when the scene loads.
+///
+/// Flow: menu Play sets UIManager.isplay -> first touch starts flying (Go) ->
+/// rows are spawned ahead by BlockSpawner -> passing a gap scores ->
+/// hitting a bar (or lifting the finger past the grace window) ends the run:
+/// either the rewarded-continue offer (once, hits only) or the results.
+/// </summary>
 public class Player : MonoBehaviour
 {
-
     public enum GameStatus { Start, Go, Stop, Continue };
 
-    #region Variables
-    //statics
+    #region Shared state (read by other scripts)
     public static GameStatus State;
-    public static int Coin = 0, _coin = 0, HighScore = 0, score = 0, rnd = 0, MultipleCoinAmount = 1;
+    public static int Coin = 0, HighScore = 0, score = 0;
+    /// <summary>The row the comet crashed into; removed if the player continues.</summary>
     public static GameObject TheCollisionedBlock = null;
+    #endregion
 
-    //publics
-    public WhatLevel levelManage;
+    #region Inspector (values are serialized on the five trail prefabs)
     public Animator PlayerAnim;
     public ScreenAndCamera ScreenAndCam;
     public ParticleSystem Particle;
-    public GameObject HoldPanel, Block, Gift, UIhandle;
+    public GameObject HoldPanel, Block, UIhandle;
     public Blur CameraBlur;
+    [Tooltip("Unused: row spacing now comes from the level's rules.")]
     public float BlockDistance;
     public Text CoinText, ScoreText, _HighScore, LastScoreText;
-    public AudioSource music, GiftMusic;
-    private Vector3[] Points = new Vector3[2];
+    public AudioSource music;
     public UIManager UIManager;
     public GameController GameController;
     public Player PlayerCode;
     [Range(0, 0.5f)]
+    [Tooltip("Unused: row spacing now comes from the level's rules.")]
     public float BlockDistancePlus;
-
-    //private
-    private int startGift, CoinPlus = 0;
-    private BlockPlatformer Blocks;
-    private Gift _gift;
-    public static bool MovableBlock = false;
-    private GiftActs giftActs;
-    private GameObject[] blooooooooock = new GameObject[2] { null, null };
-    private int activeBlooooooook = 0;
-    private ParticleSystem part;
-    private GameObject survivePanel, hold, progressBar;
-    private bool play, hitblock;
-    private WaitForSeconds wait = new WaitForSeconds(0.5f);
-
-
-    //constants
-    private const float SCREEN_LEFT = -1.58f, SCREEN_RIGHT = 1.53f;
     #endregion
+
+    private const float LegacyGapRange = 1.55f;
+
+    private BlockSpawner _spawner;
+    private Camera _camera;
+    private CircleCollider2D _collider;
+    private ParticleSystem _ownParticles;
+    private GameObject _survivePanel, _hold;
+    private SpriteRenderer[] _renderers;
+    private GameObject _shieldHalo;
+    private ContactFilter2D _blockFilter;
+    private readonly RaycastHit2D[] _hits = new RaycastHit2D[8];
+
+    private bool _play, _started, _animStarted, _ending;
+    private float _graceTimer = -1f;
+    private float _minX = -LegacyGapRange, _maxX = LegacyGapRange;
+
     private void Awake()
     {
-        hitblock = false;
-        play = false;
-        Block = GameController.Block[PlayerPrefs.GetInt("Level")];
+        int level = HalleyStore.CurrentLevel;
+        LevelDefinition def = LevelCatalog.Get(level);
+        if (def != null && def.BlockPrefab != null) Block = def.BlockPrefab;
+        else if (GameController != null && GameController.Block != null && GameController.Block.Length > 0)
+            Block = GameController.Block[Mathf.Clamp(level, 0, GameController.Block.Length - 1)];
     }
-    void Start()
-    {
-        progressBar = GameObject.Find("RadialProgressBar");
-        CoinPlus = 0;
-        hold = GameObject.Find("HoldPanel");
-        survivePanel = GameObject.Find("Survive Panel");
-        survivePanel.GetComponentInChildren<ProgressOficial>().Speed = 0;
-        ScoreText = GameObject.Find("Score").GetComponent<Text>();
-        PlayerPrefs.SetInt("coinplus", 0);
-        this.Points = new Vector3[2] { GameObject.Find("lu").transform.position, GameObject.Find("rd").transform.position };
-        ScreenAndCam = GameObject.Find("Main Camera").GetComponent<ScreenAndCamera>();
 
+    private void Start()
+    {
         Time.timeScale = 1;
-
-        MultipleCoinAmount = 1;
-        _coin = 0;
-        score = 0;
-        ScoreText.text = "0";
-        startGift = Random.Range(5, 11);
-        LastScoreText = GameObject.Find("Last Score Text").GetComponent<Text>();
-		LastScoreText.text = (PlayerPrefs.GetInt("LastScore", 0)).ToString();
-
         State = GameStatus.Start;
+        TheCollisionedBlock = null;
 
-        HighScore = PlayerPrefs.GetInt("HighScore", HighScore);
-        Coin = PlayerPrefs.GetInt("Coin", Coin);
+        _camera = Camera.main;
+        _collider = GetComponent<CircleCollider2D>();
+        _ownParticles = GetComponent<ParticleSystem>();
+        _renderers = GetComponentsInChildren<SpriteRenderer>();
+        _hold = GameObject.Find("HoldPanel");
+        _survivePanel = GameObject.Find("Survive Panel");
+        if (_survivePanel != null)
+        {
+            ProgressOficial countdown = _survivePanel.GetComponentInChildren<ProgressOficial>();
+            if (countdown != null) countdown.Speed = 0;
+        }
+        ScoreText = FindText("Score");
+        LastScoreText = FindText("Last Score Text");
+        CoinText = FindText("Coin Text");
+        if (ScreenAndCam == null || !ScreenAndCam.gameObject.scene.IsValid())
+            ScreenAndCam = _camera != null ? _camera.GetComponent<ScreenAndCamera>() : null;
 
-        CoinText = GameObject.Find("Coin Text").GetComponent<Text>();
-        CoinText.text = Coin.ToString();
+        _blockFilter = ContactFilter2D.noFilter;
+        _blockFilter.useTriggers = false;
 
-        giftActs = new GiftActs(gameObject, progressBar, blooooooooock, GiftMusic);
-        Blocks = new BlockPlatformer(Block, BlockDistance);
-        //_gift = new Gift(this.Gift, this.Points, this.progressBar);
+        Run.Begin(HalleyStore.CurrentLevel);
+        score = 0;
+        HighScore = PlayerPrefs.GetInt("HighScore", 0);
+        Coin = PlayerPrefs.GetInt("Coin", 0);
+        if (ScoreText != null) ScoreText.text = "0";
+        if (LastScoreText != null) LastScoreText.text = PlayerPrefs.GetInt("LastScore", 0).ToString();
+        if (CoinText != null) CoinText.text = Coin.ToString();
 
-        new GameSparks.Api.Requests.LogEventRequest().SetEventKey("LEADERBOARD_SCORER").SetEventAttribute("SCORER", int.Parse(PlayerPrefs.GetInt("HighScore", 0).ToString())).Send((response) => {
-            if (!response.HasErrors)
-            {
-                Debug.Log("Score Posted Successfully...");
-            }
-            else
-            {
-                Debug.Log("Error Posting Score...");
-            }
-        });
+        if (_camera != null)
+        {
+            float halfWidth = _camera.orthographicSize * _camera.aspect;
+            float range = Mathf.Clamp(halfWidth - 1.4f, 0.6f, LegacyGapRange);
+            _minX = -range;
+            _maxX = range;
+        }
+
+        // GameController places the first row at the prefab's own position.
+        Vector3 first = Block != null ? Block.transform.position : new Vector3(0f, 8f, 0f);
+        _spawner = new BlockSpawner(Block, Run.Rules, first.y, first.x, _minX, _maxX, System.Environment.TickCount);
+
+        _shieldHalo = PickupArt.CreateHalo(transform);
     }
 
-    void Update()
+    private void Update()
     {
-        this.Points = new Vector3[2] { GameObject.Find("lu").transform.position, GameObject.Find("rd").transform.position };
-        //_gift.Points = this.Points;
-
-        #region Touch & Go
-        if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began && (State == GameStatus.Start || State == GameStatus.Continue) && play == true)
+        if (UIManager.isplay && !_play && State != GameStatus.Stop)
         {
-            GetComponent<ParticleSystem>().Play();
-            Blocks.FirstBlockCreator(SCREEN_LEFT, SCREEN_RIGHT, Camera.main.ScreenToWorldPoint(Input.GetTouch(0).position).y);
+            _play = true;
+            if (!_animStarted && PlayerAnim != null) { PlayerAnim.SetTrigger("StartPlay"); _animStarted = true; }
         }
-        else if (Input.GetMouseButtonDown(0) && (State == GameStatus.Start || State == GameStatus.Continue) && play == true)
+        if (!_play || _ending) return;
+
+        bool touching = Input.touchCount == 1 || (Input.touchCount == 0 && Input.GetMouseButton(0));
+
+        switch (State)
         {
-            GetComponent<ParticleSystem>().Play();
-            Blocks.FirstBlockCreator(SCREEN_LEFT, SCREEN_RIGHT, Camera.main.ScreenToWorldPoint(Input.mousePosition).y);
+            case GameStatus.Start:
+            case GameStatus.Continue:
+                if (touching) BeginFlying();
+                break;
+
+            case GameStatus.Go:
+                if (touching)
+                {
+                    if (_graceTimer >= 0f) { _graceTimer = -1f; SetBlink(false); GameEvents.RaiseGraceChanged(false); }
+                    Steer();
+                }
+                else
+                {
+                    if (_graceTimer < 0f) { _graceTimer = 0f; GameEvents.RaiseGraceChanged(true); }
+                    _graceTimer += Time.deltaTime;
+                    SetBlink(true);
+                    if (_graceTimer >= LevelCatalog.Grace) { SetBlink(false); EndRun(false); return; }
+                }
+                Run.FlightTime += Time.deltaTime;
+                if (_camera != null) _spawner.FillAhead(_camera.transform.position.y, Run.Score);
+                break;
         }
 
-        if ((Input.touchCount > 0 && Input.touchCount < 2 && play == true)
-            || (Input.GetMouseButton(0)) && State != GameStatus.Stop && play == true)
+        if (_shieldHalo != null && _shieldHalo.activeSelf != Run.HasShield)
         {
-            UIHandler.StartGame(HoldPanel);
-            PlayerAnim.enabled = false;
-            Particle.Play();
-            hold.transform.localScale = new Vector3(0, 0, 0);
-            State = GameStatus.Go;
-
-            Plane plane = new Plane(-Camera.main.transform.forward, this.transform.position);
-
-            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-            float ray_distance;
-            if (plane.Raycast(ray, out ray_distance))
-            {
-                this.transform.position = ray.GetPoint(ray_distance);
-            }
-        }
-        else if (State != GameStatus.Start && State != GameStatus.Continue)
-        {
-            EndGo();
-            play = false;
-        }
-        #endregion
-
-        //#region Gift
-        //if (startGift == score)
-        //{
-        //    if (giftActs.getCurrentAction() == GiftActs.CurrentAction.Nothing)
-        //    {
-        //        _gift.CreateGift();
-        //    }
-        //    startGift += Random.Range(5, 9);
-        //}
-        //if (progressBar.GetComponent<ProgressBar>().IsDone)
-        //{
-        //    switch (giftActs.getCurrentAction())
-        //    {
-        //        case GiftActs.CurrentAction.DoubleCoiner:
-        //            giftActs.UpdateBlock(blooooooooock);
-        //            giftActs.EndDoubleCoiner();
-        //            break;
-        //        case GiftActs.CurrentAction.InfiniteDash:
-        //            giftActs.UpdateBlock(blooooooooock);
-        //            //Invoke("HaloOff", 2.4f);
-        //            giftActs.EndInfiniteDash(ScreenAndCam);
-        //            break;
-        //    }
-        //}
-        //#endregion
-        if (UIManager.isplay == true)
-        {
-            PlayerAnim.SetTrigger("StartPlay");
-            play = true;
-
+            if (Run.HasShield) PickupArt.FitHalo(_shieldHalo, transform);
+            _shieldHalo.SetActive(Run.HasShield);
         }
     }
 
-    //Collisions
+    private void BeginFlying()
+    {
+        if (PlayerAnim != null) PlayerAnim.enabled = false;
+        if (_ownParticles != null) _ownParticles.Play();
+        if (_hold != null) _hold.transform.localScale = Vector3.zero;
+        _graceTimer = -1f;
+        State = GameStatus.Go;
+        if (!_started) { _started = true; GameEvents.RaiseRunStarted(); }
+        Steer();
+    }
+
+    /// <summary>Move to the finger. With swept collision, stop at the first bar in the way.</summary>
+    private void Steer()
+    {
+        if (_camera == null) return;
+        Vector3 pointer = Input.touchCount > 0 ? (Vector3)Input.GetTouch(0).position : Input.mousePosition;
+        Plane plane = new Plane(-_camera.transform.forward, transform.position);
+        Ray ray = _camera.ScreenPointToRay(pointer);
+        float distance;
+        if (!plane.Raycast(ray, out distance)) return;
+        Vector3 target = ray.GetPoint(distance);
+
+        if (LevelCatalog.Swept && _collider != null)
+        {
+            Vector2 from = transform.position;
+            Vector2 delta = (Vector2)target - from;
+            float length = delta.magnitude;
+            if (length > 0.0001f)
+            {
+                float radius = _collider.radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
+                int count = Physics2D.CircleCast(from, radius, delta / length, _blockFilter, _hits, length);
+                int best = -1;
+                for (int i = 0; i < count; i++)
+                {
+                    Collider2D c = _hits[i].collider;
+                    if (c == null || c == _collider || c.isTrigger || !c.enabled || !c.CompareTag("Block")) continue;
+                    if (best < 0 || _hits[i].distance < _hits[best].distance) best = i;
+                }
+                if (best >= 0)
+                {
+                    Vector2 stop = _hits[best].centroid;
+                    transform.position = new Vector3(stop.x, stop.y, target.z);
+                    HitRow(_hits[best].collider.gameObject, _hits[best].point);
+                    return;
+                }
+            }
+        }
+        transform.position = target;
+    }
+
+    #region Collisions
     private void OnCollisionEnter2D(Collision2D other)
     {
-        if (other.gameObject.tag == "Block")
-        {
-            TheCollisionedBlock = other.gameObject;
-            hitblock = true;
-            EndGo();
-        }
+        if (State != GameStatus.Go || _ending) return;
+        if (!other.gameObject.CompareTag("Block")) return;
+        Vector2 at = other.contactCount > 0 ? other.GetContact(0).point : (Vector2)transform.position;
+        HitRow(other.gameObject, at);
+    }
 
-        if (other.gameObject.tag == "Gift")
+    private void HitRow(GameObject row, Vector2 at)
+    {
+        if (_ending) return;
+        if (Run.HasShield)
         {
-            giftActs.UpdateBlock(blooooooooock);
-            other.gameObject.GetComponent<AudioSource>().Play();
-            switch (Random.Range(1, 3))
-            {
-                case 2:print("FF"); giftActs.DoubleCoiner(); break;
-                case 1: giftActs.InfiniteDash(GiftActs.DashVelocity.High, ScreenAndCam); break;
-            }
+            Run.HasShield = false;
+            foreach (Collider2D c in row.GetComponentsInChildren<Collider2D>()) c.enabled = false;
+            Destroy(row);
+            GameEvents.RaiseShieldBroken(at);
+            return;
         }
+        TheCollisionedBlock = row;
+        GameEvents.RaiseHit(at);
+        EndRun(true);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.gameObject.tag == "Block")
+        if (State == GameStatus.Stop) return;
+
+        Pickup pickup = other.GetComponent<Pickup>();
+        if (pickup != null) { pickup.Collect(); return; }
+
+        if (!other.CompareTag("Block")) return;
+        other.enabled = false;
+
+        // Near miss: how much room was left between the comet and the closer bar.
+        bool nearMiss = false;
+        Blocks row = other.GetComponent<Blocks>();
+        if (row != null && _collider != null && Run.Rules.NearMissBonus > 0)
         {
-            score++;
-            ScoreText.text = score.ToString();
-
-            if (score % 2 == 0)
-            {
-                CoinPlus += MultipleCoinAmount;
-                PlayerPrefs.SetInt("coinplus", CoinPlus);
-            }
-
-            if (activeBlooooooook == 0)
-            {
-                blooooooooock[0] = Blocks.BlockCreator(SCREEN_LEFT, SCREEN_RIGHT, BlockDistancePlus, true);
-                activeBlooooooook++;
-            }
-            else
-            {
-                blooooooooock[1] = Blocks.BlockCreator(SCREEN_LEFT, SCREEN_RIGHT, BlockDistancePlus, true);
-                activeBlooooooook--;
-            }
-            giftActs.UpdateBlock(blooooooooock);
-
-            other.enabled = false;
-
-            if (score > HighScore)
-            {
-                HighScore = score;
-                PlayerPrefs.SetInt("HighScore", HighScore);
-            }
+            float radius = _collider.radius * Mathf.Abs(transform.lossyScale.x);
+            float room = row.GapWidth * 0.5f - Mathf.Abs(transform.position.x - row.GapCenterX) - radius;
+            nearMiss = room < LevelCatalog.NearMiss && room > -0.1f;
         }
+        Run.NearMissCombo = nearMiss ? Run.NearMissCombo + 1 : 0;
+
+        int before = Run.Score;
+        Run.Score += 1 + (nearMiss ? Run.Rules.NearMissBonus : 0);
+        score = Run.Score;
+        if (ScoreText != null) ScoreText.text = score.ToString();
+
+        float boost = 1f;
+        if (Run.DoubleCoinPassesLeft > 0) { boost = 2f; Run.DoubleCoinPassesLeft--; }
+        Run.Economy.AddPass(boost);
+
+        if (score > HighScore)
+        {
+            HighScore = score;
+            PlayerPrefs.SetInt("HighScore", HighScore);
+            SaveGuard.Seal();
+        }
+
+        GameEvents.RaiseScored(score, nearMiss, Run.NearMissCombo);
+        int step = LevelCatalog.MilestoneStep;
+        if (step > 0 && score / step > before / step) GameEvents.RaiseMilestone(score / step * step);
     }
+    #endregion
 
-    private void EndGo()
+    #region End of run
+    private void EndRun(bool byHit)
     {
-        new GameSparks.Api.Requests.LogEventRequest().SetEventKey("LEADERBOARD_SCORER").SetEventAttribute("SCORER", score).Send((response) => {
-            if (!response.HasErrors)
-            {
-                Debug.Log("Score Posted Successfully...");
-            }
-            else
-            {
-                Debug.Log("Error Posting Score...");
-            }
-        });
-
+        if (_ending) return;
+        _ending = true;
         State = GameStatus.Stop;
-        PlayerPrefs.SetInt("LastScore", int.Parse(ScoreText.text));
-        //progressBar.SetActive(false);
-        Coin += PlayerPrefs.GetInt("coinplus");
-        PlayerPrefs.SetInt("Coin", Coin);
-        if (SurviveScript.IsWatched == true || hitblock == false)
-        {
-            UIHandler.ShowPauseMenu();
-        }
-        else
-        {
-            UIHandler.ShowSurvivePanel(survivePanel);
-        }
-
-        PlayerCode.enabled = false;
+        _play = false;
+        _graceTimer = -1f;
+        StartCoroutine(EndRunRoutine(byHit));
     }
 
-    public void HaloOff()
+    private IEnumerator EndRunRoutine(bool byHit)
     {
-        GetComponent<Animation>().Play();
+        // Let the hit read: shake, burst and sound play before anything covers the screen.
+        float pause = byHit && LevelCatalog.Instance != null ? LevelCatalog.Instance.HitPause : (byHit ? 0.4f : 0.15f);
+        if (pause > 0f) yield return new WaitForSecondsRealtime(pause);
+
+        PlayerPrefs.SetInt("LastScore", Run.Score);
+        int due = Run.Economy.TakeUnpaid();
+        if (due > 0) HalleyStore.Add(due);
+        Coin = HalleyStore.Coins;
+        if (CoinText != null) CoinText.text = Coin.ToString();
+        PlayerPrefs.Save();
+
+        _ending = false;
+        if (byHit && !SurviveScript.IsWatched && _survivePanel != null)
+            UIHandler.ShowSurvivePanel(_survivePanel);
+        else
+            UIHandler.ShowPauseMenu();
+
+        enabled = false;   // CodeActiver turns us back on if the player continues
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        // Leaving the app mid-run used to count as lifting the finger. Now the run waits.
+        if (!paused || State != GameStatus.Go || _ending) return;
+        State = GameStatus.Continue;
+        _graceTimer = -1f;
+        SetBlink(false);
+        if (_hold != null) _hold.transform.localScale = Vector3.one;
+    }
+    #endregion
+
+    private void SetBlink(bool on)
+    {
+        if (_renderers == null) return;
+        bool visible = !on || Mathf.Repeat(Time.unscaledTime * 14f, 1f) < 0.5f;
+        foreach (SpriteRenderer r in _renderers)
+            if (r != null && (_shieldHalo == null || r.gameObject != _shieldHalo)) r.enabled = visible;
+    }
+
+    private static Text FindText(string name)
+    {
+        GameObject go = GameObject.Find(name);
+        return go != null ? go.GetComponent<Text>() : null;
     }
 }
