@@ -21,6 +21,8 @@ public class TrailLook
     public Color SparkleA = Color.white, SparkleB = Color.white;
     /// <summary>Cycle the hue of everything over time.</summary>
     public bool Rainbow;
+    /// <summary>The gameplay perk that makes the trail worth buying.</summary>
+    public TrailAbility Ability = TrailAbility.None;
 }
 
 /// <summary>
@@ -33,45 +35,55 @@ public static class TrailCatalog
     public static readonly TrailLook[] All =
     {
         new TrailLook { Name = "Simple", Price = 0, BaseIndex = 0,
+            Ability = new TrailAbility { Title = "Steady hands", Description = "50% longer to put your finger back", GraceScale = 1.5f },
             TrailHead = Hex(0xE8FBFF, 0.85f), TrailTail = Hex(0x6EE7F2, 0f), TrailWidth = 0.26f, TrailTime = 0.28f,
             Core = Hex(0xCFF8FF, 0.8f), CoreSize = 0.8f },
         new TrailLook { Name = "Color spark", Price = 250, BaseIndex = 1,
+            Ability = new TrailAbility { Title = "Lucky", Description = "+15% coins", CoinScale = 1.15f },
             TrailHead = Hex(0xFF5EDB, 0.8f), TrailTail = Hex(0x4FC3F7, 0f), TrailWidth = 0.3f, TrailTime = 0.32f,
             Core = Hex(0xFFB3F0, 0.75f), CoreSize = 0.85f,
             Sparkles = true, SparkleA = Hex(0xFF5EDB, 1f), SparkleB = Hex(0x64FFDA, 1f) },
         new TrailLook { Name = "Stars", Price = 1500, BaseIndex = 2,
+            Ability = new TrailAbility { Title = "Stargazer", Description = "Power-ups appear twice as often", PickupScale = 2f },
             TrailHead = Hex(0xFFF6C8, 0.85f), TrailTail = Hex(0xFFB347, 0f), TrailWidth = 0.28f, TrailTime = 0.34f,
             Core = Hex(0xFFE7A0, 0.8f), CoreSize = 0.9f,
             Sparkles = true, SparkleA = Hex(0xFFF6C8, 1f), SparkleB = Hex(0xFFD54F, 1f) },
         new TrailLook { Name = "Line spark", Price = 800, BaseIndex = 3,
+            Ability = new TrailAbility { Title = "Daredevil", Description = "Bigger near-miss zone, +1 point each", NearMissScale = 1.8f, NearMissBonus = 1 },
             TrailHead = Hex(0x9DFBFF, 0.9f), TrailTail = Hex(0x2F6BFF, 0f), TrailWidth = 0.16f, TrailTime = 0.4f,
             Core = Hex(0x7DF9FF, 0.8f), CoreSize = 0.75f },
         new TrailLook { Name = "Fire", Price = 1800, BaseIndex = 4,
+            Ability = new TrailAbility { Title = "Phoenix", Description = "Survive one crash every run", Revives = 1 },
             TrailHead = Hex(0xFFE08A, 0.9f), TrailTail = Hex(0xFF3D00, 0f), TrailWidth = 0.34f, TrailTime = 0.3f,
             Core = Hex(0xFFAB40, 0.85f), CoreSize = 1f,
             Sparkles = true, SparkleA = Hex(0xFFD180, 1f), SparkleB = Hex(0xFF6E40, 1f) },
 
         // New trails
         new TrailLook { Name = "Aurora", Price = 1200, BaseIndex = 0, Recolor = true,
+            Ability = new TrailAbility { Title = "Magnet", Description = "Power-ups fly to you", MagnetRadius = 2.2f },
             ParticleA = Hex(0x7CFFB2, 1f), ParticleB = Hex(0x7B5CFF, 1f),
             TrailHead = Hex(0x7CFFB2, 0.85f), TrailTail = Hex(0x7B5CFF, 0f), TrailWidth = 0.42f, TrailTime = 0.45f,
             Core = Hex(0xB9FFD9, 0.8f), CoreSize = 0.95f },
         new TrailLook { Name = "Plasma", Price = 2000, BaseIndex = 3, Recolor = true,
+            Ability = new TrailAbility { Title = "Overcharge", Description = "Power-ups last 50% longer", PowerUpScale = 1.5f },
             ParticleA = Hex(0xB388FF, 1f), ParticleB = Hex(0x00E5FF, 1f),
             TrailHead = Hex(0xE1F5FF, 0.95f), TrailTail = Hex(0x7C4DFF, 0f), TrailWidth = 0.22f, TrailTime = 0.38f,
             Core = Hex(0xB388FF, 0.9f), CoreSize = 1f,
             Sparkles = true, SparkleA = Hex(0x00E5FF, 1f), SparkleB = Hex(0xE1F5FF, 1f) },
         new TrailLook { Name = "Gold rush", Price = 2600, BaseIndex = 2, Recolor = true,
+            Ability = new TrailAbility { Title = "Midas", Description = "+40% coins", CoinScale = 1.4f },
             ParticleA = Hex(0xFFF59D, 1f), ParticleB = Hex(0xFFB300, 1f),
             TrailHead = Hex(0xFFF59D, 0.9f), TrailTail = Hex(0xFF8F00, 0f), TrailWidth = 0.32f, TrailTime = 0.36f,
             Core = Hex(0xFFD54F, 0.9f), CoreSize = 1.05f,
             Sparkles = true, SparkleA = Hex(0xFFFFFF, 1f), SparkleB = Hex(0xFFD54F, 1f) },
         new TrailLook { Name = "Void", Price = 3200, BaseIndex = 0, Recolor = true,
+            Ability = new TrailAbility { Title = "Event horizon", Description = "Gaps are 10% wider", GapScale = 1.1f },
             ParticleA = Hex(0xEDE7FF, 1f), ParticleB = Hex(0x6200EA, 1f),
             TrailHead = Hex(0xFFFFFF, 0.9f), TrailTail = Hex(0x4A00E0, 0f), TrailWidth = 0.36f, TrailTime = 0.5f,
             Core = Hex(0x7C4DFF, 0.95f), CoreSize = 1.15f,
             Sparkles = true, SparkleA = Hex(0xB388FF, 1f), SparkleB = Hex(0xFFFFFF, 1f) },
         new TrailLook { Name = "Rainbow", Price = 4000, BaseIndex = 1, Recolor = true, Rainbow = true,
+            Ability = new TrailAbility { Title = "Prism", Description = "+25% coins, more power-ups, magnet", CoinScale = 1.25f, PickupScale = 1.5f, MagnetRadius = 1.6f },
             ParticleA = Hex(0xFF5252, 1f), ParticleB = Hex(0x448AFF, 1f),
             TrailHead = Hex(0xFFFFFF, 0.9f), TrailTail = Hex(0xFFFFFF, 0f), TrailWidth = 0.4f, TrailTime = 0.42f,
             Core = Hex(0xFFFFFF, 0.8f), CoreSize = 0.95f,

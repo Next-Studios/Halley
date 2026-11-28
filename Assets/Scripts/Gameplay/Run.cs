@@ -10,6 +10,12 @@ public static class Run
     public static int Level { get; private set; }
     public static LevelRules Rules { get; private set; }
     public static RunEconomy Economy { get; private set; }
+    /// <summary>The equipped trail's perk for this run.</summary>
+    public static TrailAbility Ability { get; private set; } = TrailAbility.None;
+    /// <summary>Crashes the trail ability can still absorb this run.</summary>
+    public static int RevivesLeft;
+    /// <summary>Level multiplier x trail bonus.</summary>
+    public static float CoinMultiplier { get { return (Rules != null ? Rules.CoinMultiplier : 1f) * Ability.CoinScale; } }
 
     public static int Score;
     /// <summary>Rows passed close to a bar, in a row.</summary>
@@ -42,7 +48,9 @@ public static class Run
         Finished = false;
         Level = level;
         Rules = LevelCatalog.RulesFor(level);
-        Economy = new RunEconomy(Rules.CoinMultiplier, Rules.PassesPerCoin);
+        Ability = TrailCatalog.Get(HalleyStore.EquippedTrail).Ability ?? TrailAbility.None;
+        RevivesLeft = Ability.Revives;
+        Economy = new RunEconomy(CoinMultiplier, Rules.PassesPerCoin);
         Score = 0;
         NearMissCombo = 0;
         ShieldTimeLeft = 0f;
@@ -65,7 +73,7 @@ public static class Run
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
-        Economy = null; Rules = null; LastRunCoins = 0; HasPlayed = false; Finished = false;
+        Economy = null; Rules = null; Ability = TrailAbility.None; RevivesLeft = 0; LastRunCoins = 0; HasPlayed = false; Finished = false;
         Score = 0; NearMissCombo = 0; ShieldTimeLeft = 0f; ShieldDuration = 0f; DoubleCoinPassesLeft = 0; DoubleCoinPassesTotal = 0; FlightTime = 0f;
     }
 }

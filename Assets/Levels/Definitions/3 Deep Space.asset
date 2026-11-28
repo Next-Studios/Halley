@@ -15,9 +15,9 @@ MonoBehaviour:
   DisplayName: Deep Space
   Price: 2500
   Difficulty: Tricky
-  BlockPrefab: {fileID: 1049127410275374, guid: ace7ec70842d35f4d9f37064ad513cf6, type: 3}
+  BlockPrefab: {fileID: 1049127410275374, guid: 87386de678833a74f902d25e6528d58c, type: 3}
   BackgroundPrefab: {fileID: 1789617514980330, guid: bd8172fd6f993fd4f8921390deb565ef, type: 3}
-  ParticlePrefab: {fileID: 1801185676306448, guid: 743e20ae0e07b994fbc722bd945607fd, type: 3}
+  ParticlePrefab: {fileID: 1801185676306448, guid: 63704cc32e5d60e4a9f30e005976e22e, type: 3}
   Music: {fileID: 8300000, guid: c3479ab957b751f499be2f87af918b1e, type: 3}
   MusicVolume: 0.9
   AccentColor: {r: 0.7019608, g: 0.53333336, b: 1, a: 1}

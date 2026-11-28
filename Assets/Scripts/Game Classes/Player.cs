@@ -22,6 +22,8 @@ public class Player : MonoBehaviour
     public static int Coin = 0, HighScore = 0, score = 0;
     /// <summary>The row the comet crashed into; removed if the player continues.</summary>
     public static GameObject TheCollisionedBlock = null;
+    /// <summary>The comet in this scene (pickup magnets fly to it).</summary>
+    public static Player Current;
     #endregion
 
     #region Inspector (values are serialized on the five trail prefabs)
@@ -73,6 +75,7 @@ public class Player : MonoBehaviour
         State = GameStatus.Start;
         TheCollisionedBlock = null;
 
+        Current = this;
         _camera = Camera.main;
         _collider = GetComponent<CircleCollider2D>();
         _ownParticles = GetComponent<ParticleSystem>();
@@ -146,7 +149,7 @@ public class Player : MonoBehaviour
                     if (_graceTimer < 0f) { _graceTimer = 0f; GameEvents.RaiseGraceChanged(true); }
                     _graceTimer += Time.deltaTime;
                     SetBlink(true);
-                    if (_graceTimer >= LevelCatalog.Grace) { SetBlink(false); EndRun(false); return; }
+                    if (_graceTimer >= LevelCatalog.Grace * Run.Ability.GraceScale) { SetBlink(false); EndRun(false); return; }
                 }
                 Run.FlightTime += Time.deltaTime;
                 if (Run.ShieldTimeLeft > 0f) Run.ShieldTimeLeft = Mathf.Max(0f, Run.ShieldTimeLeft - Time.deltaTime);
@@ -223,7 +226,10 @@ public class Player : MonoBehaviour
     private void HitRow(GameObject row, Vector2 at)
     {
         if (_ending) return;
-        if (Run.HasShield)
+        // The shield goes first; a revive (Phoenix trail) only saves you when there's no shield.
+        bool revive = !Run.HasShield && Run.RevivesLeft > 0;
+        if (revive) Run.RevivesLeft--;
+        if (Run.HasShield || revive)
         {
             Run.ShieldTimeLeft = 0f;
             foreach (Collider2D c in row.GetComponentsInChildren<Collider2D>()) c.enabled = false;
@@ -249,16 +255,17 @@ public class Player : MonoBehaviour
         // Near miss: how much room was left between the comet and the closer bar.
         bool nearMiss = false;
         Blocks row = other.GetComponent<Blocks>();
-        if (row != null && _collider != null && Run.Rules.NearMissBonus > 0)
+        int nearBonus = Run.Rules.NearMissBonus + Run.Ability.NearMissBonus;
+        if (row != null && _collider != null && nearBonus > 0)
         {
             float radius = _collider.radius * Mathf.Abs(transform.lossyScale.x);
             float room = row.GapWidth * 0.5f - Mathf.Abs(transform.position.x - row.GapCenterX) - radius;
-            nearMiss = room < LevelCatalog.NearMiss && room > -0.1f;
+            nearMiss = room < LevelCatalog.NearMiss * Run.Ability.NearMissScale && room > -0.1f;
         }
         Run.NearMissCombo = nearMiss ? Run.NearMissCombo + 1 : 0;
 
         int before = Run.Score;
-        Run.Score += 1 + (nearMiss ? Run.Rules.NearMissBonus : 0);
+        Run.Score += 1 + (nearMiss ? nearBonus : 0);
         score = Run.Score;
         if (ScoreText != null) ScoreText.text = score.ToString();
 

@@ -405,8 +405,8 @@ public static class HalleyLevelBuilder
         Color c = Color.Lerp(deep, mid, 0.5f + 0.5f * Mathf.Sin(v * Mathf.PI * 2f));
         float n1 = Fbm(u * 3f, v * 6f, 3, 6, 11);
         float n2 = Fbm(u * 5f + 7f, v * 10f, 5, 10, 23);
-        c = Color.Lerp(c, Hex("#4B2A8A"), Mathf.SmoothStep(0.5f, 0.85f, n1) * 0.55f);
-        c = Color.Lerp(c, Hex("#1E5AA8"), Mathf.SmoothStep(0.55f, 0.9f, n2) * 0.35f);
+        c = Color.Lerp(c, Hex("#4B2A8A"), Smooth(0.5f, 0.85f, n1) * 0.55f);
+        c = Color.Lerp(c, Hex("#1E5AA8"), Smooth(0.55f, 0.9f, n2) * 0.35f);
         c += Stars(x, y, w, h, 31, 0.0045f) * new Color(0.95f, 0.97f, 1f);
         c.a = 1f;
         return c;
@@ -501,7 +501,7 @@ public static class HalleyLevelBuilder
         float inner = Mathf.Clamp01(1f - Mathf.Abs(d + 24f) / 2.2f) * 0.6f;
         // Brighter caps at both ends, where the gap is.
         float u = Mathf.Abs((x + 0.5f - w * 0.5f) / BodyHalfW);
-        float cap = Mathf.SmoothStep(0.86f, 1f, u) * 0.35f;
+        float cap = Smooth(0.86f, 1f, u) * 0.35f;
         float g = Mathf.Clamp01(Mathf.Max(fill + cap, Mathf.Max(outer, inner)));
         float body = Mathf.Clamp01(0.5f - d);
         float halo = d > 0f ? 0.55f * Mathf.Exp(-d / 10f) : 0f;
@@ -535,6 +535,13 @@ public static class HalleyLevelBuilder
     }
 
     // ---- Noise and shapes ----------------------------------------------------------------
+
+    /// <summary>GLSL-style smoothstep: 0 below edge0, 1 above edge1. (Mathf.SmoothStep interpolates instead.)</summary>
+    private static float Smooth(float edge0, float edge1, float x)
+    {
+        float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+        return t * t * (3f - 2f * t);
+    }
 
     private static float Hash(int x, int y, int seed)
     {

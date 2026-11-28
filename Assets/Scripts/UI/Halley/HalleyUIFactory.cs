@@ -372,6 +372,10 @@ public static class HalleyUIFactory
         s.NextButton = IconButton(t, "Next", K.Chevron, 72f);
         Place((RectTransform)s.NextButton.transform, new Vector2(1, 0.58f), new Vector2(1, 0.58f), new Vector2(1, 0.5f), new Vector2(-16, 0), new Vector2(160, 200));
 
+        s.AbilityLabel = Label(t, "Ability", "", HalleyTheme.Caption, HalleyTheme.Text, TextAlignmentOptions.Center);
+        s.AbilityLabel.textWrappingMode = TextWrappingModes.Normal;
+        s.AbilityLabel.richText = true;
+        Place(s.AbilityLabel.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 486), new Vector2(900, 110));
         s.NameLabel = Label(t, "Name", "Simple", HalleyTheme.Title, HalleyTheme.Text, TextAlignmentOptions.Center);
         Place(s.NameLabel.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 400), new Vector2(900, 76));
         s.StatusLabel = Label(t, "Status", "", HalleyTheme.Caption, HalleyTheme.TextSecondary, TextAlignmentOptions.Center);

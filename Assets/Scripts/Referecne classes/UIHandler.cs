@@ -56,7 +56,7 @@ public class UIHandler : MonoBehaviour
             Best = best,
             NewBest = Run.Score > RunBootstrap.BestAtSceneLoad,
             Coins = Run.CoinsThisRun,
-            CoinMultiplier = Run.Rules != null ? Run.Rules.CoinMultiplier : 1f,
+            CoinMultiplier = Run.CoinMultiplier,
             Level = Run.Level,
         };
         Run.Finish();

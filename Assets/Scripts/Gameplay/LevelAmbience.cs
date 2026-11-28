@@ -119,7 +119,8 @@ public class LevelAmbience : MonoBehaviour
                     float u = (x + 0.5f) / size * 2f - 1f, v = (y + 0.5f) / size * 2f - 1f;
                     // Rounded-square falloff: stronger in the corners, clear in the middle.
                     float r = Mathf.Pow(Mathf.Pow(Mathf.Abs(u), 3f) + Mathf.Pow(Mathf.Abs(v), 3f), 1f / 3f);
-                    float a = Mathf.SmoothStep(0.55f, 1.15f, r);
+                    float t = Mathf.Clamp01((r - 0.55f) / 0.6f);   // 0 inside r=0.55, 1 at r=1.15
+                    float a = t * t * (3f - 2f * t);
                     px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
                 }
             tex.SetPixels32(px);

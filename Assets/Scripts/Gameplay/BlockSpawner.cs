@@ -40,7 +40,7 @@ public class BlockSpawner
     private void SpawnRow(int score)
     {
         float spacing = DifficultyModel.Spacing(_rules, score);
-        float gap = DifficultyModel.GapWidth(_rules, score);
+        float gap = DifficultyModel.GapWidth(_rules, score) * Run.Ability.GapScale;
         PatternKind kind;
         float x;
 
@@ -77,7 +77,7 @@ public class BlockSpawner
     private void TryPlacePickup(GameObject row, int score)
     {
         LevelCatalog catalog = LevelCatalog.Instance;
-        float chance = catalog != null ? catalog.PickupChance : 0f;
+        float chance = Mathf.Min(0.6f, (catalog != null ? catalog.PickupChance : 0f) * Run.Ability.PickupScale);
         int from = catalog != null ? catalog.PickupFromScore : 10;
         if (score < from || _picker.NextFloat() >= chance) return;
 

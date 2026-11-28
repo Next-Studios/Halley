@@ -90,6 +90,7 @@ public class Pickup : MonoBehaviour
             return;
         }
 
+        Magnetize();
         _visual.localPosition = new Vector3(0f, 0.08f * Mathf.Sin(t * 3f), 0f);
         float breathe = 1f + 0.06f * Mathf.Sin(t * 6f);
         _visual.localScale = new Vector3(breathe, breathe, 1f);
@@ -104,18 +105,33 @@ public class Pickup : MonoBehaviour
         }
     }
 
+    /// <summary>Magnet trails (Aurora, Rainbow): pull the pickup to the comet once it's close.</summary>
+    private void Magnetize()
+    {
+        float radius = Run.Ability.MagnetRadius;
+        if (radius <= 0f || Player.Current == null || Player.State != Player.GameStatus.Go) return;
+        Vector3 target = Player.Current.transform.position;
+        Vector3 here = transform.position;
+        Vector2 delta = (Vector2)(target - here);
+        float distance = delta.magnitude;
+        if (distance > radius || distance < 0.01f) return;
+        float speed = Mathf.Lerp(14f, 5f, distance / radius);
+        Vector2 step = delta.normalized * Mathf.Min(distance, speed * Time.deltaTime);
+        transform.position = new Vector3(here.x + step.x, here.y + step.y, here.z);
+    }
+
     public void Collect()
     {
         if (_popTimer >= 0f) return;
         _popTimer = 0f;
         if (Kind == PickupKind.Shield)
         {
-            Run.ShieldDuration = PowerUps.ShieldSeconds();
+            Run.ShieldDuration = PowerUps.ShieldSeconds() * Run.Ability.PowerUpScale;
             Run.ShieldTimeLeft = Run.ShieldDuration;
         }
         else
         {
-            Run.DoubleCoinPassesTotal = PowerUps.DoubleCoinRows();
+            Run.DoubleCoinPassesTotal = Mathf.RoundToInt(PowerUps.DoubleCoinRows() * Run.Ability.PowerUpScale);
             Run.DoubleCoinPassesLeft = Run.DoubleCoinPassesTotal;
         }
         GameEvents.RaisePickedUp(Kind);

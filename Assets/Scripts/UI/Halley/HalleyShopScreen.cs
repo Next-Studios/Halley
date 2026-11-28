@@ -11,6 +11,7 @@ public class HalleyShopScreen : HalleyScreen
     public UnityEngine.UI.Button NextButton;
     public TMPro.TextMeshProUGUI NameLabel;
     public TMPro.TextMeshProUGUI StatusLabel;
+    public TMPro.TextMeshProUGUI AbilityLabel;
     public UnityEngine.UI.Image[] Dots;
     public UnityEngine.UI.Button ActionButton;
     public UnityEngine.UI.Image ActionBackground;
@@ -52,6 +53,12 @@ public class HalleyShopScreen : HalleyScreen
         bool equipped = HalleyStore.EquippedTrail == i;
 
         NameLabel.text = trail.Name;
+        if (AbilityLabel != null)
+        {
+            TrailAbility ability = TrailCatalog.Get(i).Ability;
+            AbilityLabel.text = ability == null || string.IsNullOrEmpty(ability.Title) ? ""
+                : "<color=#" + ColorUtility.ToHtmlStringRGB(HalleyTheme.Accent) + ">" + ability.Title.ToUpperInvariant() + "</color>\n" + ability.Description;
+        }
         PreviousButton.gameObject.SetActive(i > 0);
         NextButton.gameObject.SetActive(i < count - 1);
 
