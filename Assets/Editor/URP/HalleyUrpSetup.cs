@@ -228,8 +228,24 @@ public static class HalleyUrpSetup
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
             {
+                if (HasMissingScripts(root))
+                {
+                    Line("  skipped " + path + " because it contains missing scripts");
+                    continue;
+                }
+
                 int n = Swap(root, builtin, replacement);
-                if (n > 0) { PrefabUtility.SaveAsPrefabAsset(root, path); fixedCount += n; Line("  " + path + ": " + n + " renderer(s)"); }
+                if (n == 0) continue;
+
+                PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
+                if (!saved)
+                {
+                    Line("  could not save " + path);
+                    continue;
+                }
+
+                fixedCount += n;
+                Line("  " + path + ": " + n + " renderer(s)");
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
@@ -239,6 +255,13 @@ public static class HalleyUrpSetup
         foreach (GameObject root in scene.GetRootGameObjects()) inScene += Swap(root, builtin, replacement);
         if (inScene > 0) { EditorSceneManager.MarkSceneDirty(scene); Line("  open scene: " + inScene + " renderer(s)"); }
         Line("Replaced Default-Particle on " + (fixedCount + inScene) + " renderer(s).");
+    }
+
+    private static bool HasMissingScripts(GameObject root)
+    {
+        foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject) > 0) return true;
+        return false;
     }
 
     private static bool UsesMaterial(GameObject root, Material mat)
