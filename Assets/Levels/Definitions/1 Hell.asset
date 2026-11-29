@@ -15,15 +15,15 @@ MonoBehaviour:
   DisplayName: Hell
   Price: 1000
   Difficulty: Hard
-  BlockPrefab: {fileID: 1613283886316802, guid: afdbc2c654081a547adc69043b1c7c23, type: 3}
-  BackgroundPrefab: {fileID: 1850205832059778, guid: fccbb693a594f5544b4a71fedf35bc2d, type: 3}
+  BlockPrefab: {fileID: 1049127410275374, guid: f0c3c4806e6b567438896070b76a1d24, type: 3}
+  BackgroundPrefab: {fileID: 1789617514980330, guid: 9808eebea1747114a8952a1e4c12aa66, type: 3}
   ParticlePrefab: {fileID: 1341078957231048, guid: 9b0ba54cc656e15459be86015b7c343b, type: 3}
   Music: {fileID: 8300000, guid: a6a39cbd24d796449a2e7d2cbd0280c8, type: 3}
   MusicVolume: 1
   AccentColor: {r: 1, g: 0.41568628, b: 0.23921569, a: 1}
   BrightBackground: 0
-  Poster: {fileID: 21300000, guid: f207926e545f31348af8db76d83c404a, type: 3}
-  Title: {fileID: 21300000, guid: d655873f62158894d9b017279d0fd7e9, type: 3}
+  Poster: {fileID: 21300000, guid: 6648f84789c949ea8ee08c8a17b1f75c, type: 3}
+  Title: {fileID: 0}
   BarGlow: 0.6
   Vignette: 0.6
   Bokeh: 0.8
@@ -35,6 +35,7 @@ MonoBehaviour:
   FilmGrain: 0.1
   Extras: 2
   LookVersion: 1
+  ArtVersion: 2
   Rules:
     StartSpeed: 12
     Acceleration: 0.8

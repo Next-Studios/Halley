@@ -15,6 +15,8 @@ public class Advertising : MonoBehaviour
 
     [SerializeField] private string tapsellKey, zoneID;
     [SerializeField] private bool cashed, debugMode;
+    [Tooltip("Use the Tapsell test zone for one placement in a Development Build.")]
+    [SerializeField] private AdService.TestPlacement testPlacement;
     [Tooltip("Stop the Android Back button from closing the ad.")]
     [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("EnableBack")] private bool DisableBack;
     [SerializeField] private bool ImmersiveMode;
@@ -24,7 +26,8 @@ public class Advertising : MonoBehaviour
     [SerializeField] private Animator loading;
     [SerializeField] private Text CoinText;
 
-    private TapsellAd adID = null;
+    private TapsellAd adID;
+    private bool _requesting;
 
     public static Status State;
 
@@ -36,17 +39,17 @@ public class Advertising : MonoBehaviour
     private void Awake()
     {
         State = Status.Nothing;
-        AdService.Initialize(tapsellKey, debugMode);
+        AdService.Initialize(tapsellKey, debugMode, testPlacement);
     }
 
     private void Start()
     {
-        AdService.SetRewardHandler(zoneID, OnRewarded);
         RequestAd();
     }
 
     private void OnRewarded()
     {
+        if (this == null) return;
         State = Status.Shown;
         if (SurvivePanel != null)
         {
@@ -59,13 +62,16 @@ public class Advertising : MonoBehaviour
 
     public void RequestAd()
     {
-        if (!AdService.IsInitialized) { State = Status.Error; return; }
-        Tapsell.RequestAd(zoneID, cashed,
-            result => { adID = result; State = Status.OnAdAvailable; },
-            zone => { State = Status.NoAdAvailable; },
-            error => { State = Status.Error; },
-            zone => { State = Status.NoNetwork; },
-            result => { adID = null; State = Status.Expiring; RequestAd(); });
+        if (_requesting) return;
+        string zone = AdService.GetZone(zoneID, AdService.TestPlacement.GameContinue);
+        if (!AdService.IsInitialized || string.IsNullOrEmpty(zone)) { State = Status.Error; return; }
+        _requesting = true;
+        Tapsell.RequestAd(zone, cashed,
+            result => { _requesting = false; adID = result; State = Status.OnAdAvailable; },
+            unused => { _requesting = false; State = Status.NoAdAvailable; },
+            error => { _requesting = false; State = Status.Error; },
+            unused => { _requesting = false; State = Status.NoNetwork; },
+            result => { _requesting = false; adID = null; State = Status.Expiring; RequestAd(); });
     }
 
     public void ShowAd()
@@ -77,6 +83,8 @@ public class Advertising : MonoBehaviour
         options.immersiveMode = ImmersiveMode;
         options.showDialog = true;
         options.rotationMode = AD.TapsellRotation((int)Rotation);
-        Tapsell.ShowAd(adID, options);
+        TapsellAd ad = adID;
+        adID = null;
+        AdService.ShowRewarded(ad, options, OnRewarded);
     }
 }

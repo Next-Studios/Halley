@@ -113,7 +113,15 @@ public static class LevelArt
     {
         Recipe r = For(index);
         if (def == null || r == null) return;
-        if (def.ArtVersion >= Version) { log("  kept art: " + def.DisplayName); return; }
+        if (def.ArtVersion >= Version)
+        {
+            // Art is kept, but the background material is always repaired: earlier builds cloned
+            // World of Color's black Unlit/Color material, which drew the backgrounds solid black.
+            if (def.BackgroundPrefab != null && FixBackgroundMaterial(def.BackgroundPrefab.GetComponentInChildren<Renderer>(true)))
+                log("  repaired background material: " + def.DisplayName);
+            log("  kept art: " + def.DisplayName);
+            return;
+        }
 
         string bgPng = folder + "/" + r.Name + " Background v2.png";
         string barPng = folder + "/" + r.Name + " Bar v2.png";
@@ -257,12 +265,12 @@ public static class LevelArt
                     mat = new Material(renderer.sharedMaterial) { name = name + " Background v2" };
                     AssetDatabase.CreateAsset(mat, matPath);
                 }
-                mat.mainTexture = tex;
-                // The plane is ~7 x 12 units: repeat vertically so texels stay square.
-                mat.mainTextureScale = new Vector2(1f, 1.7f);
-                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
-                EditorUtility.SetDirty(mat);
                 renderer.sharedMaterial = mat;
+                FixBackgroundMaterial(renderer);
+                mat.mainTexture = tex;
+                // The plane is 10 x 12 units: repeat vertically so texels stay square.
+                mat.mainTextureScale = new Vector2(1f, 1.2f);
+                EditorUtility.SetDirty(mat);
             }
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
         }
@@ -294,6 +302,39 @@ public static class LevelArt
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
         return AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+    }
+
+    /// <summary>
+    /// Makes a background material draw its texture at full brightness: an opaque unlit texture
+    /// shader for the active pipeline and a white tint. Keeps the texture, tiling and offset.
+    /// Returns true when something had to change.
+    /// </summary>
+    private static bool FixBackgroundMaterial(Renderer renderer)
+    {
+        Material mat = renderer != null ? renderer.sharedMaterial : null;
+        if (mat == null) return false;
+        bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
+        Shader shader = Shader.Find(urp ? "Universal Render Pipeline/Unlit" : "Unlit/Texture");
+        if (shader == null) return false;
+
+        Texture tex = mat.mainTexture;
+        Vector2 scale = mat.mainTextureScale, offset = mat.mainTextureOffset;
+        bool changed = mat.shader != shader;
+        if (changed)
+        {
+            mat.shader = shader;
+            mat.mainTexture = tex;
+            mat.mainTextureScale = scale;
+            mat.mainTextureOffset = offset;
+        }
+        foreach (string prop in new[] { "_Color", "_BaseColor" })
+        {
+            if (!mat.HasProperty(prop) || mat.GetColor(prop) == Color.white) continue;
+            mat.SetColor(prop, Color.white);
+            changed = true;
+        }
+        if (changed) EditorUtility.SetDirty(mat);
+        return changed;
     }
 
     // ---- Helpers ------------------------------------------------------------------------------

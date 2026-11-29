@@ -44,7 +44,8 @@ public class LevelAmbience : MonoBehaviour
             v.transform.localScale = new Vector3(w * 1.06f, h * 1.06f, 1f);
         }
 
-        if (def.Bokeh > 0f) _bokeh = CreateBokeh(w, h, accent, def.Bokeh, def.BrightBackground);
+        // Only for levels without designed particles; the designed ones bring their own (World of Color has bokeh rings).
+        if (def.Bokeh > 0f && def.Extras == AmbienceStyle.None) _bokeh = CreateBokeh(w, h, accent, def.Bokeh, def.BrightBackground);
         _extras = LevelExtras.Create(transform, def, w, h);
     }
 
@@ -93,7 +94,7 @@ public class LevelAmbience : MonoBehaviour
 
         var renderer = go.GetComponent<ParticleSystemRenderer>();
         Shader shader = Shader.Find("Sprites/Default");
-        Material bokehMat = bright ? FxMaterials.Alpha(FxArt.SoftDot) : FxMaterials.Additive(FxArt.SoftDot);
+        Material bokehMat = bright ? FxMaterials.Alpha(FxArt.SoftDot) : FxMaterials.Additive(FxArt.Bokeh);   // lens-bokeh rings on dark levels
         if (bokehMat != null) renderer.sharedMaterial = bokehMat;
         else if (shader != null) renderer.sharedMaterial = new Material(shader) { mainTexture = PickupArt.Disc.texture };
         renderer.sortingOrder = -6;

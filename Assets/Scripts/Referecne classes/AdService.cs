@@ -3,50 +3,59 @@ using System.Collections.Generic;
 using TapsellSDK;
 using UnityEngine;
 
-/// <summary>
-/// The one owner of Tapsell's global state. Tapsell has a single reward
-/// listener, and the menu video (AD) and the run continue (Advertising) used
-/// to each set it, so whichever started last silently stole the other's
-/// rewards. Each component now registers a handler for its own zone.
-/// </summary>
+// Tapsell exposes a single reward listener for all placements.
 public static class AdService
 {
-    private static readonly Dictionary<string, Action> RewardHandlers = new Dictionary<string, Action>();
-    private static bool _initialized;
+    public enum TestPlacement { None, GameContinue, VideoCoin }
 
-    public static bool IsInitialized { get { return _initialized; } }
+    private const string TestZone = "61731c3d9b4c384116e4b865";
+    private static readonly Dictionary<string, (string AdId, Action Reward)> PendingRewards = new();
+    private static TestPlacement _testPlacement;
 
-    public static void Initialize(string key, bool debug)
+    public static bool IsInitialized { get; private set; }
+
+    public static void Initialize(string key, bool debug, TestPlacement testPlacement)
     {
-        if (_initialized || string.IsNullOrEmpty(key)) return;
-        _initialized = true;
+        if (IsInitialized || string.IsNullOrEmpty(key)) return;
+        _testPlacement = Debug.isDebugBuild ? testPlacement : TestPlacement.None;
         Tapsell.Initialize(key);
-        Tapsell.SetDebugMode(debug);
+        Tapsell.SetDebugMode(debug || _testPlacement != TestPlacement.None);
         Tapsell.SetRewardListener(OnAdFinished);
+        IsInitialized = true;
     }
 
-    /// <summary>Called when an ad from <paramref name="zoneId"/> finishes with a reward. Replaces any previous handler for that zone.</summary>
-    public static void SetRewardHandler(string zoneId, Action onRewarded)
+    public static string GetZone(string productionZone, TestPlacement placement)
     {
-        if (string.IsNullOrEmpty(zoneId)) return;
-        if (onRewarded == null) RewardHandlers.Remove(zoneId);
-        else RewardHandlers[zoneId] = onRewarded;
+        if (_testPlacement == TestPlacement.None) return productionZone;
+        return _testPlacement == placement ? TestZone : null;
+    }
+
+    public static void ShowRewarded(TapsellAd ad, TapsellShowOptions options, Action onRewarded)
+    {
+        PendingRewards[ad.zoneId] = (ad.adId, onRewarded);
+        Tapsell.ShowAd(ad, options);
     }
 
     private static void OnAdFinished(TapsellAdFinishedResult result)
     {
-        if (result == null || !result.completed || !result.rewarded) return;
-        Action handler;
-        if (result.zoneId != null && RewardHandlers.TryGetValue(result.zoneId, out handler) && handler != null)
-            handler();
-        else
-            Debug.LogWarning("[Ads] Reward from zone " + result.zoneId + " has no handler.");
+        if (result == null || string.IsNullOrEmpty(result.zoneId) ||
+            !PendingRewards.TryGetValue(result.zoneId, out var pending) || pending.AdId != result.adId)
+            return;
+
+        PendingRewards.Remove(result.zoneId);
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // Android 4.9.10 sends onRewarded's success flag as "completed".
+        if (result.completed) pending.Reward();
+#else
+        if (result.completed && result.rewarded) pending.Reward();
+#endif
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
-        RewardHandlers.Clear();
-        _initialized = false;
+        PendingRewards.Clear();
+        IsInitialized = false;
+        _testPlacement = TestPlacement.None;
     }
 }

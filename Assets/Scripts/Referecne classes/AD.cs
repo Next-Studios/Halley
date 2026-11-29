@@ -24,15 +24,16 @@ public class AD : MonoBehaviour
 
     private void Start()
     {
-        AdService.SetRewardHandler(zoneID, () => { AchiveThat(coin); RequestAd(); });
         RequestAd();
     }
 
     public void RequestAd()
     {
         if (_requesting || !AdService.IsInitialized) return;
+        string zone = AdService.GetZone(zoneID, AdService.TestPlacement.VideoCoin);
+        if (string.IsNullOrEmpty(zone)) return;
         _requesting = true;
-        Tapsell.RequestAd(zoneID, cashed,
+        Tapsell.RequestAd(zone, cashed,
             result => { adID = result; _requesting = false; },
             zone => { _requesting = false; },
             error => { _requesting = false; },
@@ -48,8 +49,14 @@ public class AD : MonoBehaviour
         options.immersiveMode = ImmersiveMode;
         options.showDialog = true;
         options.rotationMode = TapsellRotation((int)Rotation);
-        Tapsell.ShowAd(adID, options);
-        adID = null;   // an ad plays once; the next one is fetched after the reward or when the app regains focus
+        TapsellAd ad = adID;
+        adID = null;
+        AdService.ShowRewarded(ad, options, () =>
+        {
+            if (this == null) return;
+            AchiveThat(coin);
+            RequestAd();
+        });
     }
 
     private void OnApplicationFocus(bool focused)

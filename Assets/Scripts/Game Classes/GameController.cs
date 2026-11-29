@@ -50,8 +50,10 @@ public class GameController : MonoBehaviour
         // First row, at the prefab's own position (the spawner continues from it)
         Spawn(def != null && def.BlockPrefab != null ? def.BlockPrefab : At(Block, level));
 
-        // Ambient particles
-        GameObject particles = Spawn(def != null && def.ParticlePrefab != null ? def.ParticlePrefab : At(Particle, level));
+        // Ambient particles. A level with designed particles (LevelExtras, created below with the
+        // ambience) skips the old prefab, so no level repeats another's particles.
+        bool designed = def != null && def.Extras != AmbienceStyle.None;
+        GameObject particles = designed ? null : Spawn(def != null && def.ParticlePrefab != null ? def.ParticlePrefab : At(Particle, level));
         if (particles != null)
         {
             if (camera != null) particles.transform.SetParent(camera.transform, true);

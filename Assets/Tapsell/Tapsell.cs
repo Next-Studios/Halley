@@ -418,6 +418,7 @@ namespace TapsellSDK {
 			expiringPool.Remove (tapsellAd.zoneId);
 			tapsell.CallStatic ("showAd",
 				tapsellAd.adId,
+				tapsellAd.zoneId,
 				showOptions.backDisabled,
 				showOptions.immersiveMode,
 				showOptions.rotationMode,

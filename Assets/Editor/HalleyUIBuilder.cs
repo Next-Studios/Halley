@@ -184,7 +184,8 @@ public static class HalleyUIBuilder
             {
                 LevelDefinition def = catalog.Levels[i];
                 posters[i] = def != null && def.Poster != null ? def.Poster : (i < kit.LevelPosters.Length ? kit.LevelPosters[i] : null);
-                titles[i] = def != null && def.Title != null ? def.Title : (i < kit.LevelTitles.Length ? kit.LevelTitles[i] : null);
+                // A definition without title art means none: the cover carries the level (no old lettering on top).
+                titles[i] = def != null ? def.Title : (i < kit.LevelTitles.Length ? kit.LevelTitles[i] : null);
             }
             kit.LevelPosters = posters;
             kit.LevelTitles = titles;

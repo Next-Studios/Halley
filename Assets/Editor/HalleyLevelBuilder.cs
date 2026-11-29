@@ -69,15 +69,15 @@ public static class HalleyLevelBuilder
         var defs = new List<LevelDefinition>
         {
             Original(game, 0, "World of color", 0, "Easy", "#6EE7F2", false, WorldOfColorRules(),
-                "Assets/Levels/World Of Color/Poster/Background.png", "Assets/Levels/World Of Color/Poster/Typographi.png"),
+                GeneratedFolder + "/World of Color Poster.png", null),
             Original(game, 1, "Hell", 1000, "Hard", "#FF6A3D", false, HellRules(),
-                "Assets/Levels/Hell/Poster/Hell.png", "Assets/Levels/Hell/Poster/poster 1.png"),
+                GeneratedFolder + "/Hell Poster.png", null),
             Original(game, 2, "Iceland", 1750, "Hard", "#9FE8FF", true, IcelandRules(),
-                "Assets/Levels/Iceland/poster/Background.png", "Assets/Levels/Iceland/poster/Poster 1.png"),
+                GeneratedFolder + "/Iceland Poster.png", null),
             NewLevel("3 Deep Space", "Deep Space", 2500, "Tricky", "#B388FF", DeepSpaceRules(),
-                "Deep Space Block", "Deep Space Background", "Deep Space Dust", "Assets/Audio/Musics/Space entity.mp3", "Deep Space Poster"),
+                "Deep Space Block", "Deep Space Background", null, "Assets/Audio/Musics/Deep Space - Cosmic Navigation.ogg", "Deep Space Poster"),
             NewLevel("4 Neon Hive", "Neon Hive", 3500, "Expert", "#FF2BD6", NeonHiveRules(),
-                "Neon Hive Block", "Neon Hive Background", "Neon Hive Embers", "Assets/Audio/Musics/Bizz.mp3", "Neon Hive Poster"),
+                "Neon Hive Block", "Neon Hive Background", null, "Assets/Audio/Musics/Neon Hive - Space City.ogg", "Neon Hive Poster"),
         };
 
         Section("Level art (CC0 textures, see Assets/Art/External/LICENSES.md)");
@@ -146,7 +146,8 @@ public static class HalleyLevelBuilder
             Line("  music: " + (music.clip != null ? music.clip.name : "(none on the AudioSource)"));
         }
         Fill(ref def.Poster, AssetDatabase.LoadAssetAtPath<Sprite>(poster), "poster");
-        Fill(ref def.Title, AssetDatabase.LoadAssetAtPath<Sprite>(title), "title art");
+        // Covers are painted with their emblem and no lettering (like Deep Space and Neon Hive): null = no title art.
+        if (!string.IsNullOrEmpty(title)) Fill(ref def.Title, AssetDatabase.LoadAssetAtPath<Sprite>(title), "title art");
         EditorUtility.SetDirty(def);
         return def;
     }
@@ -171,7 +172,9 @@ public static class HalleyLevelBuilder
         }
         Fill(ref def.BlockPrefab, AssetDatabase.LoadAssetAtPath<GameObject>(GeneratedFolder + "/" + block + ".prefab"), "block prefab");
         Fill(ref def.BackgroundPrefab, AssetDatabase.LoadAssetAtPath<GameObject>(GeneratedFolder + "/" + background + ".prefab"), "background");
-        Fill(ref def.ParticlePrefab, AssetDatabase.LoadAssetAtPath<GameObject>(GeneratedFolder + "/" + particles + ".prefab"), "particles");
+        // null = no particle prefab: the level's particles are designed in LevelExtras
+        if (!string.IsNullOrEmpty(particles))
+            Fill(ref def.ParticlePrefab, AssetDatabase.LoadAssetAtPath<GameObject>(GeneratedFolder + "/" + particles + ".prefab"), "particles");
         Fill(ref def.Music, AssetDatabase.LoadAssetAtPath<AudioClip>(musicPath), "music");
         Fill(ref def.Poster, AssetDatabase.LoadAssetAtPath<Sprite>(GeneratedFolder + "/" + poster + ".png"), "poster");
         EditorUtility.SetDirty(def);

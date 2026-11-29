@@ -15,15 +15,15 @@ MonoBehaviour:
   DisplayName: World of color
   Price: 0
   Difficulty: Easy
-  BlockPrefab: {fileID: 1049127410275374, guid: 451aecfd6ba85794e913e3a26823a570, type: 3}
-  BackgroundPrefab: {fileID: 1789617514980330, guid: 2c0976fabbea73249860d53e16811555, type: 3}
+  BlockPrefab: {fileID: 1049127410275374, guid: 267d038de438cad49bff4d755838bc60, type: 3}
+  BackgroundPrefab: {fileID: 1789617514980330, guid: 1bc5cb087a518594f902b9c0d2d50301, type: 3}
   ParticlePrefab: {fileID: 1515102207148786, guid: 2fbf06d178b1b574f820a789a32e51c2, type: 3}
   Music: {fileID: 8300000, guid: 4a7e830f6650dd049a5d6cc26233a07b, type: 3}
   MusicVolume: 1
   AccentColor: {r: 0.43137255, g: 0.90588236, b: 0.9490196, a: 1}
   BrightBackground: 0
-  Poster: {fileID: 21300000, guid: 4a3f65261d09e2a41aeba209cf6be365, type: 3}
-  Title: {fileID: 21300000, guid: 904854f0c091c444d991a5678f2c1e68, type: 3}
+  Poster: {fileID: 21300000, guid: 648efe9110f84fbf9dc862ea692df7fa, type: 3}
+  Title: {fileID: 0}
   BarGlow: 0.55
   Vignette: 0.5
   Bokeh: 1
@@ -35,6 +35,7 @@ MonoBehaviour:
   FilmGrain: 0
   Extras: 1
   LookVersion: 1
+  ArtVersion: 2
   Rules:
     StartSpeed: 10
     Acceleration: 0.5

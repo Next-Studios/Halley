@@ -15,15 +15,15 @@ MonoBehaviour:
   DisplayName: Iceland
   Price: 1750
   Difficulty: Hard
-  BlockPrefab: {fileID: 1601253003331228, guid: 1057d70b6f8a51840840534d444bc279, type: 3}
-  BackgroundPrefab: {fileID: 1785385372588202, guid: 2e511ea70298c154492f9572f1ec4aaf, type: 3}
+  BlockPrefab: {fileID: 1049127410275374, guid: 4d3845f4c37b17948b6e7b3cab952b4c, type: 3}
+  BackgroundPrefab: {fileID: 1789617514980330, guid: dcfaedb95e6e643468b6b007389bece7, type: 3}
   ParticlePrefab: {fileID: 1801185676306448, guid: cf7ee008f199e3a439e53e9683e36d7c, type: 3}
   Music: {fileID: 8300000, guid: 572a55ca7a432514ebd933a86551caa4, type: 3}
   MusicVolume: 1
   AccentColor: {r: 0.62352943, g: 0.9098039, b: 1, a: 1}
   BrightBackground: 1
-  Poster: {fileID: 21300000, guid: 04f661b7da81b95429cc7bce883ced08, type: 3}
-  Title: {fileID: 21300000, guid: 8771076694b40cf498dedc16cf4aa6a7, type: 3}
+  Poster: {fileID: 21300000, guid: e9a1d5600cda4ea095074e8856401512, type: 3}
+  Title: {fileID: 0}
   BarGlow: 0.45
   Vignette: 0.35
   Bokeh: 0.6
@@ -35,6 +35,7 @@ MonoBehaviour:
   FilmGrain: 0
   Extras: 3
   LookVersion: 1
+  ArtVersion: 2
   Rules:
     StartSpeed: 11
     Acceleration: 0.6
